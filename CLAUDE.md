@@ -28,4 +28,4 @@ Níveis de acesso (tesoureiro), provedor e custo do WhatsApp Business, cálculo 
 
 - Idioma do produto, do código de domínio e dos docs: português do Brasil.
 - Dados pessoais (nome, celular) são sensíveis (LGPD): não registrar em log nem em exemplos.
-- O Maurício trabalha com Rust e Flutter.
+- O autor trabalha com Rust e Flutter.

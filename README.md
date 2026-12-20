@@ -2,7 +2,9 @@
 
 Coordena as programações de uma igreja adventista local e avisa as equipes pelo WhatsApp, a partir da escala de cada departamento.
 
-Status: desenho inicial. Veja `CLAUDE.md` (resumo do domínio e decisões), `docs/stack.md` (proposta de tecnologia) e `docs/modelo-de-dados.md` (proposta de modelagem).
+Status: protótipo interativo e especificação. Veja `docs/especificacao.md` (especificação completa), `CLAUDE.md` (resumo do domínio), `docs/stack.md` (proposta de tecnologia), `docs/modelo-de-dados.md` (proposta de modelagem) e `prototipo/index.html` (protótipo, abre direto no navegador).
+
+Licença: MIT.
 
 ## Escopo da v1
 
