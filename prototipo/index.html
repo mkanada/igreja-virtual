@@ -202,8 +202,13 @@ const TPL=[
  {id:'cj',title:'Culto Jovem',type:'semanal',dow:6,start:'17:00',end:'18:30'},
  {id:'cdo',title:'Culto de Domingo',type:'semanal',dow:0,start:'19:00',end:'20:30'},
  {id:'co',title:'Culto de Oração',type:'semanal',dow:3,start:'19:30',end:'20:30'}];
-const SPECIAL=[{id:'sf',title:'Semana da Família',type:'especial',owner:'familia',dates:['2027-01-11','2027-01-12','2027-01-13','2027-01-14','2027-01-15'],start:'19:30',end:'21:00'}];
-const FROM='2026-12-01',TO='2027-02-28',MONTHS=['2026-12','2027-01','2027-02'];
+const SUGG=[
+ {id:'sp_anc',name:'Evangelismo do Ancionato',from:'2027-01-23',to:'2027-01-31',st:'sim'},
+ {id:'sp_ss',name:'Evangelismo Semana Santa',from:'2027-03-20',to:'2027-03-27',st:'sim'},
+ {id:'sp_mul',name:'Evangelismo da Mulher',from:'2027-05-29',to:'2027-06-05',st:'pendente',nota:'O texto da agenda diz "29 a 31 de maio a 05 de junho". Confirme as datas.'},
+ {id:'sp_pri',name:'Evangelismo da Primavera (Jesus Faz Tudo Novo)',from:'2027-09-11',to:'2027-09-26',st:'pendente'},
+ {id:'sp_ree',name:'Evangelismo Reencontro',from:'2027-11-13',to:'2027-11-20',st:'nao'}];
+const FROM='2026-12-01',TO='2027-12-31',MONTHS=(()=>{const a=[];for(let y=2026,m=12;y<2028;){a.push(y+'-'+p2(m));if(++m>12){m=1;y++}}return a})();
 const RULE={inicio_mes:'No começo do mês',semana:'Na semana do evento (7 dias antes)',vespera:'Na véspera',dia:'No dia do evento'};
 const METHOD={manual:['Manual','Toque numa vaga e escolha quem vai.'],rodizio:['Rodízio','A equipe gira na ordem cadastrada. Você corrige só as exceções.'],disp:['Disponibilidade','Cada membro responde pelo WhatsApp quando pode e o sistema sugere a escala.']};
 const CSV_EX=`nome;data;igreja
@@ -217,16 +222,34 @@ Ana Lima;23/01/2027;Igreja Central`;
 /* ---------- estado ---------- */
 let S=null,OC={};
 function allOccs(){
-  const L=[];
-  for(let d=FROM;d<=TO;d=addDays(d,1)){for(const t of TPL)if(dowOf(d)===t.dow)L.push({id:t.id+'@'+d,title:t.title,type:t.type,date:d,start:t.start,end:t.end});}
-  for(const s of SPECIAL)for(const d of s.dates)L.push({id:s.id+'@'+d,title:s.title,type:s.type,date:d,start:s.start,end:s.end,owner:s.owner});
+  const L=[],cover=new Set();
+  for(const x of S.specials)if(x.st==='sim')for(let d=x.from;d<=x.to;d=addDays(d,1))if(x.dows.includes(dowOf(d))&&d>=FROM&&d<=TO){
+    L.push({id:x.id+'@'+d,title:x.name,type:'especial',date:d,start:x.start,end:x.end,owner:x.dept||undefined,spId:x.id});cover.add(d)}
+  for(let d=FROM;d<=TO;d=addDays(d,1)){if(cover.has(d))continue;for(const t of TPL)if(dowOf(d)===t.dow)L.push({id:t.id+'@'+d,title:t.title,type:t.type,date:d,start:t.start,end:t.end});}
   for(const x of S.extras)L.push({...x,type:'extra'});
   for(const o of L)o.depts=o.owner&&!REQ.includes(o.owner)?[...REQ,o.owner]:REQ;
   return L.sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
 }
-const refreshOC=()=>{OC={};for(const o of allOccs())OC[o.id]=o};
-const occList=()=>Object.values(OC).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
-const occsIn=ym=>occList().filter(o=>o.date.startsWith(ym));
+let OCL=[];
+const refreshOC=()=>{OC={};for(const o of allOccs())OC[o.id]=o;OCL=Object.values(OC)};
+const occList=()=>OCL;
+function spClashes(){
+  const out=[],seen=new Set(),sp=OCL.filter(o=>o.type==='especial'&&o.date>=S.today);
+  for(let i=0;i<sp.length;i++)for(let j=i+1;j<sp.length;j++){const a=sp[i],b=sp[j];
+    if(a.spId!==b.spId&&overlaps(a,b)){const k=a.spId+'|'+b.spId;if(!seen.has(k)){seen.add(k);out.push(`${a.title} e ${b.title} se sobrepõem em ${fmt(a.date)}.`)}}}
+  return out;
+}
+const spOverlap=o=>o.type==='especial'?OCL.filter(x=>x.type==='especial'&&x.spId!==o.spId&&overlaps(o,x)):[];
+function purge(before){
+  const why='Motivo: mudança nas programações especiais.';
+  for(const k of Object.keys(S.assign)){if(OC[k])continue;const o=before[k];
+    for(const[d,arr]of Object.entries(S.assign[k]))for(const e of arr)if(o&&e.st!=='rascunho'&&e.st!=='nao_pode')send(e.p,`Programação cancelada: ${DEPTS[d].name} · ${o.title}, ${fmtL(o.date)} às ${o.start}. ${why}`);
+    delete S.assign[k]}
+  for(const m of S.msgs)if(m.occ&&!OC[m.occ]&&!m.done)m.done='Programação cancelada';
+  S.notifs.forEach(n=>{if(!OC[n.occ])n.resolved=true});
+}
+function respecial(fn){refreshOC();const before=OC;fn();refreshOC();purge(before)}
+const occsIn=ym=>OCL.filter(o=>o.date.startsWith(ym));
 const person=id=>S.people.find(p=>p.id===id)||{name:'?',phone:''};
 const first=id=>person(id).name.split(' ')[0];
 const role=()=>ROLES[S.as];
@@ -244,8 +267,8 @@ const uStart=(o,d)=>span(o,d).start;
 const isLead=(o,d)=>lead(o,d)===o;
 const slots=(o,d)=>S.assign[lead(o,d).id]?.[d]||[];
 const active=(o,d)=>slots(o,d).filter(e=>e.st!=='nao_pode');
-const VAGAS_DEF={es:3,cd:4,cj:3,co:2,cdo:2,sf:2,extra:2};
-const keyOf=o=>{const t=o.id.split('@')[0];return /^x\d/.test(t)?'extra':t};
+const VAGAS_DEF={es:3,cd:4,cj:3,co:2,cdo:2,especial:2,extra:2};
+const keyOf=o=>{if(o.type==='especial')return 'especial';const t=o.id.split('@')[0];return /^x\d/.test(t)?'extra':t};
 const vagasKey=(d,k)=>S.vagasCfg?.[d]?.[k]??VAGAS_DEF[k]??2;
 const vagas=(d,o)=>vagasKey(d,keyOf(lead(o,d)));
 const isClosed=(d,ym)=>!!S.closedOn[d+'|'+ym];
@@ -366,7 +389,7 @@ function seed(){
   S={today:'2026-12-20',as:null,tab:'inicio',pane:'app',wa:'p_antonio',month:'2026-12',dept:'diaconato',year:'2026',modal:null,
     people:PEOPLE0.map(([k,n],i)=>({id:'p_'+k,name:n,phone:'(00) 90000-'+String(1000+i)})),
     teams:{},assign:{},closedOn:{},rules:{},sent:{},log:[],msgs:[],notifs:[],unav:[],pend:[],extras:[],avail:{},availDone:{},availAsked:{},
-    dgroups:{sonoplastia:{sabado_manha:true}},vagasCfg:{sonoplastia:{es:2,cd:2,cj:2,co:1,cdo:1},recepcao:{es:3,cd:4,cj:2,co:2,cdo:2}},anciao:{'2026-12':'p_paulo','2027-01':'p_joaquim','2027-02':'p_elias'},csv:CSV_EX,flash:'',restr:{p_pedro:[{id:'rs1',dows:[3],all:false,from:'18:00',to:'23:00',note:'trabalha à noite'}],p_anabeatriz:[{id:'rs2',dows:[0,3],all:false,from:'18:00',to:'23:00',note:'faz faculdade'}],p_tiago:[{id:'rs3',dows:[3],all:true,from:'',to:'',note:'plantão'}]}};
+    dgroups:{sonoplastia:{sabado_manha:true}},vagasCfg:{sonoplastia:{es:2,cd:2,cj:2,co:1,cdo:1},recepcao:{es:3,cd:4,cj:2,co:2,cdo:2}},specials:SUGG.map(x=>({...x,sug:{from:x.from,to:x.to},start:'19:30',end:'21:00',dows:[0,1,2,3,4,5,6],dept:null,custom:false})),anciao:Object.fromEntries(MONTHS.map((m,i)=>[m,['p_paulo','p_joaquim','p_elias'][i%3]])),csv:CSV_EX,flash:'',restr:{p_pedro:[{id:'rs1',dows:[3],all:false,from:'18:00',to:'23:00',note:'trabalha à noite'}],p_anabeatriz:[{id:'rs2',dows:[0,3],all:false,from:'18:00',to:'23:00',note:'faz faculdade'}],p_tiago:[{id:'rs3',dows:[3],all:true,from:'',to:'',note:'plantão'}]}};
   const T=(d,y,m,method)=>S.teams[d+'|'+y]={method,members:m.map(k=>'p_'+k),rot:0};
   T('diaconato','2026',['carlos','antonio','pedro','marcos','gabriel'],'rodizio');
   T('recepcao','2026',['helena','anabeatriz','rute','debora','sara'],'rodizio');
@@ -416,9 +439,8 @@ function vInicio(){
       else if(rs)al.push(`${person(e.p).name} tem restrição (${rs}) em ${fmt(o.date)}, mas está escalado(a) em ${DEPTS[d].name} · ${uTitle(o,d)}.`);
       else if(cf.length)al.push(`${person(e.p).name} está em dois lugares em ${fmt(o.date)}: ${DEPTS[d].name} · ${o.title} e ${cf[0]}.`)}}
   if(al.length)h.push(`<div class="card warn"><h3>Alertas de escala (${al.length})</h3>${al.slice(0,6).map(a=>`<span class="small">${esc(a)}</span>`).join('')}</div>`);
-  const ov=occList().filter(o=>o.date>=S.today&&occList().some(x=>x.id!==o.id&&overlaps(o,x)));
-  if(ov.length&&isGen()){const seen=new Set(),pairs=[];for(const o of ov)for(const x of ov)if(o.id<x.id&&overlaps(o,x)&&!seen.has(o.id+x.id)){seen.add(o.id+x.id);pairs.push(`${fmt(o.date)}: ${o.title} (${o.start}) e ${x.title} (${x.start}) se sobrepõem.`)}
-    h.push(`<div class="card warn"><h3>Programações que se sobrepõem</h3>${pairs.map(a=>`<span class="small">${esc(a)}</span>`).join('')}</div>`)}
+  const clash=spClashes();
+  if(clash.length&&role().r!=='tesoureiro')h.push(`<div class="card warn"><h3>Programações especiais que se sobrepõem</h3>${clash.map(a=>`<span class="small">${esc(a)}</span>`).join('')}</div>`);
   const up=occList().filter(o=>o.date>=S.today).slice(0,7);
   h.push(`<div class="card"><h3>Próximas programações</h3>${up.map(o=>`<div class="row sp"><span><b>${fmt(o.date)}</b> ${o.start} ${esc(o.title)} ${typeTag(o)}</span>${covHtml(o)}</div>`).join('')}<span class="muted small">Cobertura: vagas preenchidas por departamento (Dia, Rec, Son, Min).</span></div>`);
   h.push(`<details class="card"><summary>Roteiro de teste</summary><ol class="small">
@@ -434,14 +456,15 @@ function vInicio(){
 
 function vProg(){
   const f=S.pf||'todas';
-  const list=occList().filter(o=>o.date>=S.today&&(f==='todas'||o.type===f));
+  const all=occList().filter(o=>o.date>=S.today&&(f==='todas'||o.type===f)),list=all.slice(0,S.progN||40);
   let h=`<div class="row sp"><div class="seg" style="flex:1">${['todas','semanal','especial','extra'].map(k=>`<button data-act="pf" data-k="${k}" aria-pressed="${f===k}">${{todas:'Todas',semanal:'Semanais',especial:'Especiais',extra:'Extras'}[k]}</button>`).join('')}</div>${isGen()?'<button class="btn pri" data-act="newprog">+ Extra</button>':''}</div>`;
   let last='';
   for(const o of list){
     if(o.date!==last){h+=`<div class="day">${fmtL(o.date)}</div>`;last=o.date}
-    const ov=occList().filter(x=>x.id!==o.id&&overlaps(o,x));
-    h+=`<button class="card" style="text-align:left" data-act="prog" data-occ="${o.id}"><div class="row sp"><span class="title">${o.start}–${o.end} ${esc(o.title)} ${typeTag(o)}</span>${role().r==='tesoureiro'?'':covHtml(o)}</div>${o.owner?`<span class="small muted">Departamento: ${DEPTS[o.owner].name}</span>`:''}${ov.length?`<span class="tag warn" style="align-self:flex-start">sobrepõe ${esc(ov.map(x=>x.title).join(', '))}</span>`:''}</button>`;
+    const ov=spOverlap(o);
+    h+=`<button class="card" style="text-align:left" data-act="prog" data-occ="${o.id}"><div class="row sp"><span class="title">${o.start}–${o.end} ${esc(o.title)} ${typeTag(o)}</span>${role().r==='tesoureiro'?'':covHtml(o)}</div>${o.owner?`<span class="small muted">Departamento: ${DEPTS[o.owner].name}</span>`:''}${ov.length?`<span class="tag warn" style="align-self:flex-start">sobrepõe ${esc([...new Set(ov.map(x=>x.title))].join(', '))}</span>`:''}</button>`;
   }
+  if(all.length>list.length)h+=`<button class="btn" data-act="progmore">Mostrar mais (${all.length-list.length} restantes)</button>`;
   return h||'<span class="muted">Nada nesse filtro.</span>';
 }
 
@@ -471,6 +494,33 @@ function vEscala(){
   return h;
 }
 
+function spCard(x){
+  const n=OCL.filter(o=>o.spId===x.id).length,diff=x.sug&&(x.from!==x.sug.from||x.to!==x.sug.to),yr=x.to.slice(0,4);
+  const st={pendente:['a decidir',''],sim:['vamos fazer','ok'],nao:['não vamos fazer','bad']}[x.st];
+  const rng=(a,b)=>`${fmt(a)} a ${fmt(b)}/${b.slice(0,4)}`;
+  let h=`<div class="card ${x.st==='nao'?'':''}" style="${x.st==='nao'?'opacity:.7':''}"><div class="row sp"><b>${esc(x.name)}</b>${x.custom?'<span class="tag info">da igreja</span>':`<span class="tag ${st[1]}">${st[0]}</span>`}</div>`;
+  if(x.sug)h+=`<span class="small muted">Sugerido pela associação: ${rng(x.sug.from,x.sug.to)}</span>`;
+  if(x.nota)h+=`<span class="small" style="color:var(--warn)">${esc(x.nota)}</span>`;
+  if(!x.custom)h+=`<div class="seg"><button data-act="spst" data-id="${x.id}" data-v="sim" aria-pressed="${x.st==='sim'}">Vamos fazer</button><button data-act="spst" data-id="${x.id}" data-v="nao" aria-pressed="${x.st==='nao'}">Não vamos fazer</button></div>`;
+  if(x.st==='sim'){
+    h+=`<div class="row" style="align-items:flex-end"><label class="field">De<input type="date" data-act="spf" data-f="from" data-id="${x.id}" value="${x.from}" min="${FROM}" max="${TO}"></label><label class="field">Até<input type="date" data-act="spf" data-f="to" data-id="${x.id}" value="${x.to}" min="${FROM}" max="${TO}"></label><label class="field">Início<input type="time" data-act="spf" data-f="start" data-id="${x.id}" value="${x.start}"></label><label class="field">Fim<input type="time" data-act="spf" data-f="end" data-id="${x.id}" value="${x.end}"></label></div>
+     <div class="row">${[0,1,2,3,4,5,6].map(i=>`<label class="chip"><input type="checkbox" data-act="spdow" data-id="${x.id}" data-d="${i}" ${x.dows.includes(i)?'checked':''}> ${DOW[i]}</label>`).join('')}</div>
+     <label class="field">Departamento responsável (opcional)<select data-act="spf" data-f="dept" data-id="${x.id}"><option value="">Nenhum</option>${Object.entries(DEPTS).filter(([k])=>!REQ.includes(k)).map(([k,v])=>`<option value="${k}" ${x.dept===k?'selected':''}>${v.name}</option>`).join('')}</select></label>
+     <div class="row sp"><span class="small">${n} programações em ${rng(x.from,x.to)}${diff?' <span class="tag warn">data diferente da sugerida</span>':''}</span>${diff?`<button class="btn sm" data-act="spreset" data-id="${x.id}">Voltar às datas sugeridas</button>`:''}</div>
+     <span class="small muted">Os cultos normais (sábado, domingo e quarta) nessas datas saem da programação. Escalas que já existiam neles são descartadas e quem já foi avisado recebe o cancelamento.</span>`;
+  }
+  if(x.custom)h+=`<div class="row"><button class="btn sm bad" data-act="sprm" data-id="${x.id}">Remover programação</button></div>`;
+  return h+'</div>';
+}
+function vEspeciais(){
+  const sug=S.specials.filter(x=>!x.custom),own=S.specials.filter(x=>x.custom),clash=spClashes();
+  let h=`<span class="small muted">A associação sugere datas e a igreja decide se faz, quando faz e se acrescenta outras. Durante uma programação especial, os cultos normais do período deixam de existir.</span>`;
+  if(clash.length)h+=`<div class="card warn"><h3>Programações especiais que se sobrepõem</h3>${clash.map(a=>`<span class="small">${esc(a)}</span>`).join('')}</div>`;
+  h+=`<div class="day">Sugestões da associação · Agenda APSo 2027</div>${sug.map(spCard).join('')}
+   <div class="row sp"><div class="day" style="margin:0">Programações adicionais da igreja</div><button class="btn pri" data-act="spnew">+ Nova</button></div>`;
+  h+=own.length?own.map(spCard).join(''):'<span class="small muted">Nenhuma. Use + Nova para uma semana de evangelismo, um congresso ou outra data especial da igreja.</span>';
+  return h;
+}
 function vLembretes(){
   const eds=editableDepts();if(!eds.includes(S.dept))S.dept=eds[0];const d=S.dept,ed=canEdit(d);
   const hours=[...Array(15)].map((_,i)=>p2(6+i)+':00');
@@ -495,7 +545,7 @@ function vEquipe(){
   const prow=[];
   for(const t of TPL){const g=GROUPS.find(x=>x.tpls.includes(t.id));if(g&&grouped(d,g)&&g.tpls[0]!==t.id)continue;
     prow.push([t.id,g&&grouped(d,g)?g.label:t.title,['sáb','dom','qua'][t.dow===6?0:t.dow===0?1:2]])}
-  prow.push(['sf','Semana da Família','seg–sex'],['extra','Programações extras','']);
+  prow.push(['especial','Programações especiais',''],['extra','Programações extras','']);
   h+=`<div class="card"><b>Pessoas por programação</b><span class="small muted">Quantas pessoas de ${DEPTS[d].name} servem em cada tipo de programação. Culto de sábado costuma pedir equipe maior.</span>${prow.map(([k,l,w])=>{const n=vagasKey(d,k);return `<div class="row sp"><span>${esc(l)} <span class="muted small">${w}</span></span><span class="row" style="gap:4px"><button class="btn sm" data-act="vg" data-k="${k}" data-dl="-1" ${ed&&n>1?'':'disabled'} aria-label="Menos uma pessoa em ${esc(l)}">−</button><b style="min-width:22px;text-align:center;font-variant-numeric:tabular-nums">${n}</b><button class="btn sm" data-act="vg" data-k="${k}" data-dl="1" ${ed&&n<10?'':'disabled'} aria-label="Mais uma pessoa em ${esc(l)}">+</button></span></div>`}).join('')}<span class="small muted">Vale para vagas ainda vazias. Quem já está escalado continua na escala.</span></div>`;
   h+=`<div class="card"><div class="row sp"><b>Equipe de ${y}</b><span class="tag">${METHOD[T.method][0]}</span></div>`;
   h+=T.members.length?T.members.map((p,i)=>`<div class="row sp mrow"><span>${i+1}. ${esc(person(p).name)}${(S.restr?.[p]||[]).length?` <span class="tag warn">${S.restr[p].length} restrição${S.restr[p].length>1?'ões':''}</span>`:''}</span>${ed?`<button class="btn sm" data-act="menu" data-p="${p}" aria-label="Opções de ${esc(person(p).name)}" aria-expanded="${S.menu===p}">⋮</button>`:''}${S.menu===p?`<div class="menu"><button data-act="editc" data-p="${p}">Editar contato</button><button data-act="restr" data-p="${p}">Restrições de horário</button><button data-act="mv" data-p="${p}" data-d="-1" ${i?'':'disabled'}>Subir na ordem</button><button data-act="mv" data-p="${p}" data-d="1" ${i<T.members.length-1?'':'disabled'}>Descer na ordem</button><button class="bad" data-act="rmm" data-p="${p}">Tirar da equipe</button></div>`:''}</div>`).join(''):'<span class="muted small">Sem membros neste ano.</span>';
@@ -540,9 +590,9 @@ function mEntry(m){
    <div class="row"><button class="btn" data-act="swap">Trocar por outra pessoa</button><button class="btn bad" data-act="unassign">Tirar da escala</button>${mClose()}</div>`;
 }
 function mProg(m){
-  const o=OC[m.occ],ov=occList().filter(x=>x.id!==o.id&&overlaps(o,x));
+  const o=OC[m.occ],ov=spOverlap(o);
   return `<h3>${esc(o.title)} ${typeTag(o)}</h3><span class="muted small">${fmtL(o.date)} · ${o.start}–${o.end}${o.owner?' · '+DEPTS[o.owner].name:''}</span>
-   ${ov.length?`<div class="card warn small">Sobrepõe: ${esc(ov.map(x=>`${x.title} (${x.start})`).join(', '))}</div>`:''}
+   ${ov.length?`<div class="card warn small">Programação especial sobreposta: ${esc([...new Set(ov.map(x=>x.title))].join(', '))}</div>`:''}
    <div class="card small"><b>Ancionato</b><span>Ancião do mês: ${esc(person(S.anciao[o.date.slice(0,7)]).name)}</span></div>
    ${role().r==='tesoureiro'?'<div class="card small muted">Acesso do tesoureiro ainda a definir. Aqui ele vê só a programação.</div>':o.depts.map(d=>`<div class="card"><div class="row sp"><b>${DEPTS[d].name}</b>${members(lead(o,d),d).length>1?`<span class="tag">${esc(uTitle(o,d))} juntas</span>`:''}</div><div class="row">${slotsHtml(o,d,false)}</div></div>`).join('')}
    <div class="row">${mClose()}</div>`;
@@ -558,6 +608,13 @@ function mRestr(m){
   <label class="field">Motivo (opcional)<input id="rs-note" placeholder="Ex.: trabalha, estuda"></label>
   ${S.flash?`<span class="small" style="color:var(--bad)">${esc(S.flash)}</span>`:''}<button class="btn pri" data-act="restradd">Adicionar restrição</button></div><div class="row">${mClose()}</div>`;
 }
+function mSpNew(){
+  return `<h3>Nova programação especial</h3><label class="field">Nome<input id="sn-name" placeholder="Ex.: Semana de oração"></label>
+  <div class="row"><label class="field" style="flex:1">De<input id="sn-from" type="date" min="${FROM}" max="${TO}"></label><label class="field" style="flex:1">Até<input id="sn-to" type="date" min="${FROM}" max="${TO}"></label></div>
+  <div class="row"><label class="field">Início<input id="sn-start" type="time" value="19:30"></label><label class="field">Fim<input id="sn-end" type="time" value="21:00"></label></div>
+  <label class="field">Departamento responsável (opcional)<select id="sn-dept"><option value="">Nenhum</option>${Object.entries(DEPTS).filter(([k])=>!REQ.includes(k)).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select></label>
+  ${S.flash?`<span class="small" style="color:var(--bad)">${esc(S.flash)}</span>`:''}<div class="row"><button class="btn pri" data-act="spsave">Criar</button>${mClose()}</div>`;
+}
 function mNew(){
   return `<h3>Nova programação extra</h3><label class="field">Nome<input id="n-title" placeholder="Ex.: Ensaio do coral"></label>
   <div class="row"><label class="field" style="flex:1">Data<input id="n-date" type="date" min="${FROM}" max="${TO}"></label><label class="field">Início<input id="n-start" type="time" value="19:00"></label><label class="field">Fim<input id="n-end" type="time" value="20:30"></label></div>
@@ -570,10 +627,10 @@ const pendingFor=pid=>S.msgs.filter(m=>m.to===pid&&!m.out&&!m.done&&(m.acts.leng
 function msgHtml(m){
   if(m.out)return `<div class="msg out">${esc(m.text)}<span class="ts">${fmt(m.ts.slice(0,10))} ${m.ts.slice(11)}</span></div>`;
   let h=`<div class="msg"><span>${esc(m.text)}</span>`;
-  if(m.kind==='resumo')h+=`<ul>${m.items.map(it=>{const o=OC[it.occ],e=slots(o,it.dept).find(x=>x.p===m.to);if(!e)return `<li><span>${fmt(o.date)} ${uStart(o,it.dept)} ${esc(uTitle(o,it.dept))}</span><span class="muted">removido</span></li>`;
-    return `<li><span>${fmt(o.date)} ${uStart(o,it.dept)} · ${esc(uTitle(o,it.dept))}</span>${e.st==='nao_pode'?'<span class="tag bad">não pode</span>':`${e.st==='confirmado'?'<span class="tag ok">confirmado</span>':''}<button class="opt" data-act="wa" data-m="${m.id}" data-a="declineOne" data-occ="${it.occ}">Não posso</button>`}</li>`}).join('')}</ul>`;
+  if(m.kind==='resumo'){const its=m.items.filter(it=>OC[it.occ]);h+=its.length?`<ul>${its.map(it=>{const o=OC[it.occ],e=slots(o,it.dept).find(x=>x.p===m.to);if(!e)return `<li><span>${fmt(o.date)} ${uStart(o,it.dept)} ${esc(uTitle(o,it.dept))}</span><span class="muted">removido</span></li>`;
+    return `<li><span>${fmt(o.date)} ${uStart(o,it.dept)} · ${esc(uTitle(o,it.dept))}</span>${e.st==='nao_pode'?'<span class="tag bad">não pode</span>':`${e.st==='confirmado'?'<span class="tag ok">confirmado</span>':''}<button class="opt" data-act="wa" data-m="${m.id}" data-a="declineOne" data-occ="${it.occ}">Não posso</button>`}</li>`}).join('')}</ul>`:'<span class="small muted">Estas datas foram canceladas.</span>'}
   if(m.kind==='avail'){const A=((S.avail[m.dept]??={})[m.to]??={});const sent=!!m.done;
-    h+=`<ul>${m.avail.ids.map(id=>{const o=OC[id];return `<li><span>${fmt(o.date)} ${uStart(o,m.dept)} · ${esc(uTitle(o,m.dept))}</span><button class="opt" aria-pressed="${!!A[id]}" ${sent?'disabled':''} data-act="availT" data-m="${m.id}" data-occ="${id}">${A[id]?'Posso':'Marcar'}</button></li>`}).join('')}</ul>`}
+    h+=`<ul>${m.avail.ids.filter(id=>OC[id]).map(id=>{const o=OC[id];return `<li><span>${fmt(o.date)} ${uStart(o,m.dept)} · ${esc(uTitle(o,m.dept))}</span><button class="opt" aria-pressed="${!!A[id]}" ${sent?'disabled':''} data-act="availT" data-m="${m.id}" data-occ="${id}">${A[id]?'Posso':'Marcar'}</button></li>`}).join('')}</ul>`}
   if(m.acts.length&&!m.done)h+=`<div class="acts">${m.acts.map(a=>`<button data-act="wa" data-m="${m.id}" data-a="${a.a}">${esc(a.l)}</button>`).join('')}</div>`;
   if(m.done)h+=`<span class="small muted">Respondido: ${esc(m.done)}</span>`;
   return h+`<span class="ts">${fmt(m.ts.slice(0,10))} ${m.ts.slice(11)}</span></div>`;
@@ -596,8 +653,8 @@ function renderWA(){
 }
 
 /* ---------- render ---------- */
-const TABS={inicio:'Início',prog:'Programações',escala:'Escala',lembretes:'Lembretes',equipe:'Equipe',regional:'Regional',anciao:'Ancionato'};
-const tabsFor=()=>role().r==='tesoureiro'?['prog']:isGen()?['inicio','prog','escala','lembretes','equipe','regional','anciao']:['inicio','prog','escala','lembretes','equipe'];
+const TABS={inicio:'Início',prog:'Programações',especiais:'Especiais',escala:'Escala',lembretes:'Lembretes',equipe:'Equipe',regional:'Regional',anciao:'Ancionato'};
+const tabsFor=()=>role().r==='tesoureiro'?['prog']:isGen()?['inicio','prog','especiais','escala','lembretes','equipe','regional','anciao']:['inicio','prog','escala','lembretes','equipe'];
 const WHO={p_roberto:'Vê e coordena todas as escalas.',p_marta:'Coordena tudo e confirma nomes da escala regional.',p_paulo:'Vê e coordena todas as escalas.',p_joaquim:'Vê e coordena todas as escalas.',
   p_carlos:'Mexe só na escala de Diaconato.',p_helena:'Mexe só na escala de Recepção.',p_lucas:'Mexe só na escala de Sonoplastia.',p_sandra:'Mexe só na escala do Ministério da Família.',p_jorge:'Vê só a programação (acesso a definir).'};
 function renderStart(){
@@ -613,9 +670,9 @@ function render(){
   const tabs=tabsFor();if(!tabs.includes(S.tab))S.tab=tabs[0];
   $('#today').textContent=fmtL(S.today)+' de '+S.today.slice(0,4);
   const app=$('#app'),old=app.querySelector('.body'),sc=old?old.scrollTop:0;
-  const view={inicio:vInicio,prog:vProg,escala:vEscala,lembretes:vLembretes,equipe:vEquipe,regional:vRegional,anciao:vAnciao}[S.tab]();
+  const view={inicio:vInicio,prog:vProg,especiais:vEspeciais,escala:vEscala,lembretes:vLembretes,equipe:vEquipe,regional:vRegional,anciao:vAnciao}[S.tab]();
   let modal='';
-  if(S.modal){const m=S.modal,b={slot:mSlot,entry:mEntry,prog:mProg,new:mNew,sub:mSlot,contact:mContact,restr:mRestr}[m.t](m);modal=`<div class="modal" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true">${b}</div></div>`}
+  if(S.modal){const m=S.modal,b={slot:mSlot,entry:mEntry,prog:mProg,new:mNew,sub:mSlot,contact:mContact,restr:mRestr,spnew:mSpNew}[m.t](m);modal=`<div class="modal" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true">${b}</div></div>`}
   app.innerHTML=`<div class="bar"><h2>Igreja Adventista · Escalas</h2><small>${esc(person(S.as).name)} · ${esc(role().l)}</small></div>
    <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-act="tab" data-t="${t}" aria-current="${t===S.tab}">${TABS[t]}</button>`).join('')}</div>
    <div class="body" data-tab="${S.tab}">${view}</div>${modal}`;
@@ -677,6 +734,24 @@ const H={
     if(!all&&(!from||!to||to<=from)){S.flash='O horário final precisa ser depois do inicial.';return}
     ((S.restr??={})[p]??=[]).push({id:uid(),dows,all,from:all?'':from,to:all?'':to,note:$('#rs-note').value.trim()});S.flash=''},
   restrrm:d=>{S.restr[S.modal.p]=S.restr[S.modal.p].filter(r=>r.id!==d.r)},
+  progmore:()=>{S.progN=(S.progN||40)+40},
+  spst:d=>respecial(()=>{const x=S.specials.find(y=>y.id===d.id);x.st=x.st===d.v?'pendente':d.v}),
+  spf:(d,v)=>respecial(()=>{const x=S.specials.find(y=>y.id===d.id),f=d.f;
+    if(f==='dept'){x.dept=v||null;return}
+    if(!v)return;
+    if(f==='from'||f==='to'){if(v<FROM||v>TO)return;x[f]=v;if(x.to<x.from){if(f==='from')x.to=v;else x.from=v}}
+    else{const old=x[f];x[f]=v;if(x.end<=x.start)x[f]=old}}),
+  spdow:(d,v,ev)=>respecial(()=>{const x=S.specials.find(y=>y.id===d.id),i=+d.d;
+    if(ev.target.checked){if(!x.dows.includes(i))x.dows.push(i)}else if(x.dows.length>1)x.dows=x.dows.filter(y=>y!==i)}),
+  spreset:d=>respecial(()=>{const x=S.specials.find(y=>y.id===d.id);x.from=x.sug.from;x.to=x.sug.to}),
+  sprm:d=>respecial(()=>{S.specials=S.specials.filter(y=>y.id!==d.id)}),
+  spnew:()=>{S.modal={t:'spnew'};S.flash=''},
+  spsave:()=>{const n=$('#sn-name').value.trim(),f=$('#sn-from').value,t=$('#sn-to').value,st=$('#sn-start').value,en=$('#sn-end').value;
+    if(!n||!f||!t||!st||!en){S.flash='Preencha nome, datas e horários.';return}
+    if(f<FROM||t>TO){S.flash='No protótipo, use datas de dezembro de 2026 a dezembro de 2027.';return}
+    if(t<f){S.flash='A data final precisa ser igual ou depois da inicial.';return}
+    if(en<=st){S.flash='O fim precisa ser depois do início.';return}
+    respecial(()=>{S.specials.push({id:'sp'+uid(),name:n,from:f,to:t,start:st,end:en,dows:[0,1,2,3,4,5,6],dept:$('#sn-dept').value||null,st:'sim',sug:null,custom:true})});S.modal=null;S.flash=''},
   menu:d=>{S.menu=S.menu===d.p?null:d.p},
   editc:d=>{S.modal={t:'contact',p:d.p};S.flash=''},
   savec:()=>{const n=$('#ec-name').value.trim(),ph=$('#ec-phone').value.trim(),id=S.modal.p;
@@ -714,13 +789,13 @@ document.addEventListener('click',ev=>{
   const f=H[el.dataset.act];if(f){refreshOC();if(el.dataset.act!=='menu')S.menu=null;f(el.dataset,el.value,ev);render()}
 });
 document.addEventListener('change',ev=>{
-  const el=ev.target.closest('[data-act]');if(!el||!/^(SELECT)$/.test(el.tagName))return;
+  const el=ev.target.closest('[data-act]');if(!el||!/^(SELECT|INPUT)$/.test(el.tagName))return;
   const f=H[el.dataset.act];if(f){refreshOC();f(el.dataset,el.value,ev);render()}
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='csv')S.csv=ev.target.value});
 
 function start(d){
-  if(d&&d.today&&d.people){S=d;S.modal=null}else seed();
+  if(d&&d.today&&d.people&&d.specials){S=d;S.modal=null}else seed();
   S.pane=innerWidth<=900?(S.pane||'app'):'app';
   render();
 }
