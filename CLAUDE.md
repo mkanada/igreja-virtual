@@ -26,7 +26,9 @@ Sistema para coordenar as programações de uma igreja adventista local. O núcl
 
 ## Decisões abertas
 
-Níveis de acesso (tesoureiro), provedor e custo do WhatsApp Business, cálculo do ancião do mês e dos conflitos entre departamentos. Stack e modelo de dados estão **propostos** (não decididos) em `docs/stack.md` e `docs/modelo-de-dados.md`.
+Níveis de acesso (tesoureiro), cálculo do ancião do mês e dos conflitos entre departamentos, CNPJ para a verificação da Meta e se o login por código funciona antes dessa verificação.
+
+**Stack decidida (20/12/2026):** Flutter Web (PWA), Rust em Cloudflare Workers, D1, API oficial do WhatsApp com número novo, login por código pelo WhatsApp. Detalhes e riscos em `docs/stack.md`; modelo de dados em rascunho em `docs/modelo-de-dados.md`; etapas até o piloto (Sonoplastia, 1º trimestre de 2027) em `docs/plano-de-implementacao.md`. Ordem: WhatsApp primeiro.
 
 ## Convenções
 

@@ -15,6 +15,11 @@ Só a liderança usa o sistema, pelo celular.
 | Diretor de departamento | Mexe apenas na escala, equipe, lembretes e configurações do próprio departamento. |
 | Pastor, anciãos e secretaria | Acompanham todas as escalas, mas **não as alteram** (quem escala é o diretor do departamento). Coordenam programações especiais, escala regional e ancião do mês. A secretaria confirma nomes não reconhecidos da escala regional. |
 | Tesoureiro | Acesso a definir. No protótipo vê só a programação. |
+| Administrador técnico | Papel do autor do sistema, para a primeira configuração e para suporte. Não aparece como líder da igreja. |
+
+**Quem cadastra os líderes:** o pastor e os anciãos cadastram os líderes e definem o papel de cada um, inclusive na troca anual de cargos. A secretaria não cadastra líderes.
+
+**Entrada no sistema:** a liderança entra com o número de celular e um código recebido pelo WhatsApp, sem senha.
 
 Os **membros das equipes não entram no sistema**. Ficam cadastrados com nome completo e celular e recebem tudo pelo WhatsApp, onde também respondem.
 
@@ -94,7 +99,18 @@ Um departamento responsável por uma especial (por exemplo, Ministério da Famí
 - **Aviso ao escalar:** sempre ligado (ao fechar a escala e nas mudanças posteriores).
 - **Lembretes configuráveis pelo diretor**, mais de um por escala: no começo do mês, na semana do evento (7 dias antes), na véspera, no dia, cada um com horário. Só valem para meses com escala fechada e para pessoas que não recusaram.
 - Quem recebe pode responder por botões: confirmar ou avisar que não pode.
-- O envio automático exige a **API oficial do WhatsApp Business**: custo por mensagem e modelos de texto aprovados. Confirmar preços e regras antes de implementar.
+- O envio automático usa a **API oficial do WhatsApp Business**, com um número novo e exclusivo do sistema. Cada texto enviado por iniciativa do sistema usa um modelo aprovado pela Meta. Custo estimado: cerca de R$ 0,035 por mensagem (a confirmar na tabela da Meta).
+
+### 7.1 Aceite do membro (LGPD)
+
+- O membro dá o primeiro passo: o diretor lhe manda um **link ou QR** que abre o WhatsApp com uma mensagem pronta para o número do sistema. Ao enviar, o membro registra o aceite (com data) e passa a poder receber mensagens.
+- O membro pode pedir para parar a qualquer momento. O pedido é respeitado na hora.
+- **Quem ainda não aceitou pode ser escalado.** O sistema alerta o diretor de que essa pessoa não recebe lembretes, e o diretor avisa por conta própria.
+
+### 7.2 Falhas e retenção
+
+- **Lembrete que falha** (número errado, WhatsApp fora do ar): o sistema tenta de novo enquanto o lembrete ainda é útil. Se não conseguir, vira pendência na tela Início do diretor.
+- **Texto das mensagens** é guardado por 90 dias. Depois disso fica só o resultado: avisado, confirmou ou não pode.
 
 ## 8. Indisponibilidade e escala regional
 
@@ -109,7 +125,7 @@ A pessoa avisa pelo WhatsApp e o sistema avisa o diretor (no app e por mensagem)
 
 ## 10. Dados principais
 
-Ver `docs/modelo-de-dados.md` (proposta). Acréscimos definidos depois dela: configuração de programações juntas por departamento, vagas por tipo de programação, restrições semanais por pessoa, programações especiais configuráveis (sugestão da associação ou própria da igreja).
+Ver `docs/modelo-de-dados.md` (rascunho). Acréscimos definidos depois dela: configuração de programações juntas por departamento, vagas por tipo de programação, restrições semanais por pessoa, programações especiais configuráveis (sugestão da associação ou própria da igreja).
 
 ## 11. Protótipo
 
@@ -118,8 +134,9 @@ Ver `docs/modelo-de-dados.md` (proposta). Acréscimos definidos depois dela: con
 ## 12. Decisões abertas
 
 - Níveis de acesso exatos, principalmente o do tesoureiro.
-- Stack tecnológica (proposta em `docs/stack.md`: Flutter, Rust com axum e sqlx, PostgreSQL).
-- Provedor e custo do WhatsApp Business.
+- Se o login por código funciona antes da verificação da empresa na Meta (plano B em `docs/stack.md`).
+- CNPJ e documentos que a igreja usará na verificação da Meta.
+- Valores finais do WhatsApp (os de hoje vêm de sites de terceiros).
 - Como o sistema calcula o ancião do mês e os conflitos entre departamentos.
 - Horários reais dos cultos e das especiais.
 - Datas exatas do Evangelismo da Mulher.
@@ -127,7 +144,10 @@ Ver `docs/modelo-de-dados.md` (proposta). Acréscimos definidos depois dela: con
 
 ## 13. Próximos passos
 
-1. Revisar o protótipo com a liderança e ajustar.
-2. Escolher a stack e modelar os dados.
-3. Construir primeiro a escala e os lembretes pelo WhatsApp.
-4. Depois, a importação da planilha regional.
+Stack decidida (`docs/stack.md`). O plano por etapas até o piloto com a Sonoplastia está em `docs/plano-de-implementacao.md`. Em resumo:
+
+1. Abrir a conta da Meta e pedir a verificação (em paralelo, já).
+2. Esqueleto do projeto, depois o módulo de regras com testes.
+3. WhatsApp: webhook, aceite por link, envio de modelos e respostas por botão.
+4. Login, papéis e a escala da Sonoplastia de ponta a ponta, com lembretes.
+5. Piloto real. Só depois entram os demais departamentos, as especiais e a escala regional.
