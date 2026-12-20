@@ -47,6 +47,7 @@ button{cursor:pointer}
 .btn.bad{color:var(--bad);border-color:var(--bad)}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .btn.sm{padding:3px 8px;font-size:12px}
+.btn.navb{padding:4px 14px;font-size:18px;line-height:1.2}
 .stage{flex:1;min-height:0;display:flex;gap:20px;justify-content:center;padding:16px}
 .phone{position:relative;width:100%;max-width:470px;min-width:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
 .bar{padding:12px 16px 8px;display:flex;flex-direction:column;gap:2px}
@@ -135,7 +136,12 @@ details ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;g
   .phone{max-width:none;border-radius:14px}
   .phone.hide{display:none}
   .mobtabs{display:flex;border-top:1px solid var(--line);background:var(--surface)}
-  .mobtabs button{flex:1;border:0;background:none;padding:12px;font-weight:600;color:var(--muted)}
+  .mobtabs button{flex:1;border:0;background:none;padding:12px 6px;font-weight:600;color:var(--muted)}
+  .sim{display:none}
+  body.cfgp .sim{display:flex;flex:1;min-height:0;overflow-y:auto;align-content:flex-start;flex-direction:column;align-items:stretch;gap:14px;padding:16px;border-bottom:0}
+  body.cfgp .sim h1{margin-right:0}
+  body.cfgp .stage{display:none}
+  .sim .clock{flex-wrap:wrap}
   .mobtabs button[aria-pressed="true"]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
 }
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
@@ -159,6 +165,7 @@ details ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;g
 <div class="mobtabs">
   <button data-act="pane" data-p="app" id="mt-app" aria-pressed="true">App da liderança</button>
   <button data-act="pane" data-p="wa" id="mt-wa" aria-pressed="false">WhatsApp</button>
+  <button data-act="pane" data-p="cfg" id="mt-cfg" aria-pressed="false">Ajustes</button>
 </div>
 
 <script>
@@ -182,20 +189,29 @@ let uidN=0;const uid=()=>'i'+Date.now().toString(36)+(uidN++);
 
 /* ---------- dados fixos ---------- */
 const DEPTS={
-  diaconato:{name:'Diaconato',vagas:2,dir:'p_carlos'},
-  recepcao:{name:'Recepção',vagas:2,dir:'p_helena'},
-  sonoplastia:{name:'Sonoplastia',vagas:2,dir:'p_lucas'},
-  familia:{name:'Ministério da Família',vagas:2,dir:'p_sandra'}};
-const REQ=['diaconato','recepcao','sonoplastia'];
+  es:{name:'Escola Sabatina',abbr:'ES',dir:'p_beatriz'},
+  diaconato:{name:'Diaconato',abbr:'Dia',dir:'p_carlos'},
+  recepcao:{name:'Recepção',abbr:'Rec',dir:'p_helena'},
+  sonoplastia:{name:'Sonoplastia',abbr:'Son',dir:'p_lucas'},
+  louvor:{name:'Louvor',abbr:'Lou',dir:'p_wagner'},
+  musica:{name:'Música',abbr:'Mús',dir:'p_priscila'},
+  familia:{name:'Ministério da Família',abbr:'Min',dir:'p_sandra'}};
+/* presença obrigatória em toda programação; a Escola Sabatina só entra na programação de sábado de manhã (classes) */
+const REQ=['diaconato','recepcao','sonoplastia','louvor','musica'];
+const ESMODE={fixo:['Titular fixo','O primeiro professor da lista dá aula em todos os sábados.'],semanal:['Revezam a cada sábado','Os professores se alternam, um por sábado, na ordem da lista.'],mensal:['Revezam a cada mês','O professor muda no começo de cada mês, na ordem da lista.'],trimestral:['Revezam a cada trimestre','O professor muda a cada trimestre, acompanhando a lição.']};
 const ROLES={
   p_roberto:{r:'pastor',l:'Pastor'},p_marta:{r:'secretaria',l:'Secretaria'},p_paulo:{r:'anciao',l:'Ancião'},p_joaquim:{r:'anciao',l:'Ancião'},
   p_carlos:{r:'dir',dept:'diaconato',l:'Diretor de Diaconato'},p_helena:{r:'dir',dept:'recepcao',l:'Diretora de Recepção'},
   p_lucas:{r:'dir',dept:'sonoplastia',l:'Diretor de Sonoplastia'},p_sandra:{r:'dir',dept:'familia',l:'Diretora do Ministério da Família'},
-  p_jorge:{r:'tesoureiro',l:'Tesoureiro'}};
+  p_jorge:{r:'tesoureiro',l:'Tesoureiro'},
+  p_beatriz:{r:'dir',dept:'es',l:'Diretora da Escola Sabatina'},p_wagner:{r:'dir',dept:'louvor',l:'Diretor de Louvor'},p_priscila:{r:'dir',dept:'musica',l:'Diretora de Música'}};
 const PEOPLE0=[['roberto','Roberto Alves'],['marta','Marta Gomes'],['paulo','Paulo Ferreira'],['joaquim','Joaquim Santos'],['elias','Elias Cardoso'],['jorge','Jorge Batista'],
  ['carlos','Carlos Menezes'],['antonio','Antônio Ribeiro'],['pedro','Pedro Almeida'],['marcos','Marcos Tavares'],['gabriel','Gabriel Rocha'],['ezequiel','Ezequiel Barros'],
  ['helena','Helena Duarte'],['anabeatriz','Ana Beatriz Lima'],['rute','Rute Campos'],['debora','Débora Nunes'],['sara','Sara Pinheiro'],['luciana','Luciana Prado'],
- ['lucas','Lucas Fernandes'],['tiago','Tiago Moraes'],['daniel','Daniel Souza'],['sandra','Sandra Moura'],['rafael','Rafael Teixeira'],['cintia','Cíntia Prado']];
+ ['lucas','Lucas Fernandes'],['tiago','Tiago Moraes'],['daniel','Daniel Souza'],['sandra','Sandra Moura'],['rafael','Rafael Teixeira'],['cintia','Cíntia Prado'],
+ ['beatriz','Beatriz Lopes'],['renato','Renato Freitas'],['monica','Mônica Silveira'],['fabio','Fábio Lacerda'],['claudia','Cláudia Mendes'],['vera','Vera Azevedo'],['otavio','Otávio Neves'],['tereza','Tereza Bastos'],['eduardo','Eduardo Lins'],['simone','Simone Torres'],['nilza','Nilza Cunha'],['elisa','Elisa Prado'],
+ ['wagner','Wagner Pires'],['juliana','Juliana Reis'],['samuel','Samuel Costa'],['larissa','Larissa Dias'],
+ ['priscila','Priscila Andrade'],['hugo','Hugo Cavalcante'],['bruna','Bruna Matos'],['davi','Davi Lopes'],['noemi','Noemi Rangel']];
 const TPL=[
  {id:'es',title:'Escola Sabatina',type:'semanal',dow:6,start:'09:00',end:'10:15'},
  {id:'cd',title:'Culto Divino',type:'semanal',dow:6,start:'10:30',end:'12:00'},
@@ -225,9 +241,9 @@ function allOccs(){
   const L=[],cover=new Set();
   for(const x of S.specials)if(x.st==='sim')for(let d=x.from;d<=x.to;d=addDays(d,1))if(x.dows.includes(dowOf(d))&&d>=FROM&&d<=TO){
     L.push({id:x.id+'@'+d,title:x.name,type:'especial',date:d,start:x.start,end:x.end,owner:x.dept||undefined,spId:x.id});cover.add(d)}
-  for(let d=FROM;d<=TO;d=addDays(d,1)){if(cover.has(d))continue;for(const t of TPL)if(dowOf(d)===t.dow)L.push({id:t.id+'@'+d,title:t.title,type:t.type,date:d,start:t.start,end:t.end});}
+  for(let d=FROM;d<=TO;d=addDays(d,1)){if(cover.has(d))continue;for(const t of TPL)if(dowOf(d)===t.dow&&!(S.tplOff[t.id]&&d>=S.tplOff[t.id]))L.push({id:t.id+'@'+d,title:t.title,type:t.type,date:d,start:t.start,end:t.end});}
   for(const x of S.extras)L.push({...x,type:'extra'});
-  for(const o of L)o.depts=o.owner&&!REQ.includes(o.owner)?[...REQ,o.owner]:REQ;
+  for(const o of L){const b=o.owner&&!REQ.includes(o.owner)?[...REQ,o.owner]:[...REQ];if(o.id.startsWith('es@'))b.unshift('es');o.depts=b}
   return L.sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
 }
 let OCL=[];
@@ -243,7 +259,7 @@ const spOverlap=o=>o.type==='especial'?OCL.filter(x=>x.type==='especial'&&x.spId
 function purge(before){
   const why='Motivo: mudança nas programações especiais.';
   for(const k of Object.keys(S.assign)){if(OC[k])continue;const o=before[k];
-    for(const[d,arr]of Object.entries(S.assign[k]))for(const e of arr)if(o&&e.st!=='rascunho'&&e.st!=='nao_pode')send(e.p,`Programação cancelada: ${DEPTS[d].name} · ${o.title}, ${fmtL(o.date)} às ${o.start}. ${why}`);
+    for(const[d,arr]of Object.entries(S.assign[k]))for(const e of arr)if(o&&e.st!=='rascunho'&&e.st!=='nao_pode')send(e.p,`Programação cancelada: ${DEPTS[d].name}${e.cls?` (${clsName(o,e.cls)})`:''} · ${o.title}, ${fmtL(o.date)} às ${o.start}. ${why}`);
     delete S.assign[k]}
   for(const m of S.msgs)if(m.occ&&!OC[m.occ]&&!m.done)m.done='Programação cancelada';
   S.notifs.forEach(n=>{if(!OC[n.occ])n.resolved=true});
@@ -254,7 +270,8 @@ const person=id=>S.people.find(p=>p.id===id)||{name:'?',phone:''};
 const first=id=>person(id).name.split(' ')[0];
 const role=()=>ROLES[S.as];
 const isGen=()=>['pastor','secretaria','anciao'].includes(role().r);
-const canEdit=d=>isGen()||(role().r==='dir'&&role().dept===d);
+const canCfg=()=>['pastor','anciao'].includes(role().r);
+const canEdit=d=>role().r==='dir'&&role().dept===d; /* coordenação (pastor, ancião, secretaria) só acompanha as escalas */
 const editableDepts=()=>isGen()?Object.keys(DEPTS):role().r==='dir'?[role().dept]:[];
 const team=(d,y)=>S.teams[d+'|'+y]??={method:'manual',members:[],rot:0};
 const GROUPS=[{id:'sabado_manha',label:'Escola Sabatina e Culto Divino',tpls:['es','cd']}];
@@ -270,7 +287,16 @@ const active=(o,d)=>slots(o,d).filter(e=>e.st!=='nao_pode');
 const VAGAS_DEF={es:3,cd:4,cj:3,co:2,cdo:2,especial:2,extra:2};
 const keyOf=o=>{if(o.type==='especial')return 'especial';const t=o.id.split('@')[0];return /^x\d/.test(t)?'extra':t};
 const vagasKey=(d,k)=>S.vagasCfg?.[d]?.[k]??VAGAS_DEF[k]??2;
-const vagas=(d,o)=>vagasKey(d,keyOf(lead(o,d)));
+const vagas=(d,o)=>d==='es'?esY(o.date.slice(0,4)).classes.length:vagasKey(d,keyOf(lead(o,d)));
+const esY=y=>(S.es[y]??={def:'semanal',classes:[]});
+const classOf=(o,c)=>esY(o.date.slice(0,4)).classes.find(x=>x.id===c);
+const clsName=(o,c)=>classOf(o,c)?.name||'classe';
+function esTitular(cl,E,date){
+  const t=cl.teachers;if(!t.length)return null;
+  const m=cl.mode||E.def,dt=pd(date),days=Math.floor(dt/864e5);
+  const k=m==='fixo'?0:m==='semanal'?Math.floor(days/7):m==='mensal'?dt.getUTCFullYear()*12+dt.getUTCMonth():dt.getUTCFullYear()*4+Math.floor(dt.getUTCMonth()/3);
+  return t[((k%t.length)+t.length)%t.length];
+}
 const isClosed=(d,ym)=>!!S.closedOn[d+'|'+ym];
 const overlaps=(a,b)=>a.date===b.date&&a.start<b.end&&b.start<a.end;
 
@@ -280,34 +306,40 @@ function restr(pid,o,d){
   for(const r of S.restr?.[pid]||[]){if(!r.dows.includes(dw))continue;if(r.all||(r.from<sp.end&&sp.start<r.to))return restrLabel(r)}
   return null;
 }
-function blocked(pid,o){const u=S.unav.find(u=>u.p===pid&&u.date===o.date);return u?`Escalado em ${u.church}`:null}
-function conflicts(pid,o,d0){
+function blocked(pid,o,d){
+  const u=S.unav.find(u=>u.p===pid&&u.date===o.date);if(u)return `Escalado em ${u.church}`;
+  if(d){const c=confList(pid,o,d).find(c=>d==='es'||c.d==='es');
+    if(c)return d==='es'?`Escalado em ${c.text}`:'Professor(a) da Escola Sabatina neste horário'}
+  return null;
+}
+function confList(pid,o,d0){
   const out=[],me=span(o,d0),myLead=lead(o,d0).id;
   for(const[oid,byD]of Object.entries(S.assign)){const x=OC[oid];if(!x||x.date!==o.date)continue;
     for(const[d,arr]of Object.entries(byD)){if(oid===myLead&&d===d0)continue;
       const sp=span(x,d);
-      if(arr.some(e=>e.p===pid&&e.st!=='nao_pode')&&sp.start<me.end&&me.start<sp.end)out.push(`${DEPTS[d].name} · ${uTitle(x,d)} ${sp.start}`)}}
+      if(arr.some(e=>e.p===pid&&e.st!=='nao_pode')&&sp.start<me.end&&me.start<sp.end)out.push({d,text:`${DEPTS[d].name} · ${uTitle(x,d)} ${sp.start}`})}}
   return out;
 }
+const conflicts=(pid,o,d0)=>confList(pid,o,d0).map(c=>c.text);
 
 /* ---------- mensagens ---------- */
 function send(to,text,o={}){S.msgs.push({id:uid(),to,text,ts:S.today+' '+(o.time||'08:00'),acts:o.acts||[],kind:o.kind||'info',occ:o.occ,dept:o.dept,items:o.items,avail:o.avail,done:null})}
-const where=(o,d)=>`${DEPTS[d].name} · ${uTitle(o,d)}, ${fmtL(o.date)} às ${uStart(o,d)}`;
-function sendScalado(o,d,pid){send(pid,`Você foi escalado(a): ${where(o,d)}.`,{kind:'escalado',occ:o.id,dept:d,acts:[{l:'Confirmo',a:'confirm'},{l:'Não posso ir',a:'decline'}]})}
+const where=(o,d,c)=>`${DEPTS[d].name}${c?` (${clsName(o,c)})`:''} · ${uTitle(o,d)}, ${fmtL(o.date)} às ${uStart(o,d)}`;
+function sendScalado(o,d,pid,c){send(pid,`Você foi escalado(a): ${where(o,d,c)}.`,{kind:'escalado',occ:o.id,dept:d,acts:[{l:'Confirmo',a:'confirm'},{l:'Não posso ir',a:'decline'}]})}
 
-function assignP(o,d,pid,idx){
+function assignP(o,d,pid,idx,cls){
   o=lead(o,d);
   const ym=o.date.slice(0,7),cl=isClosed(d,ym);
-  const e={p:pid,st:cl?'avisado':'rascunho'};
+  const e={p:pid,st:cl?'avisado':'rascunho'};if(cls)e.cls=cls;
   const arr=((S.assign[o.id]??={})[d]??=[]);
   if(idx==null)arr.push(e);else arr.splice(idx,0,e);
-  if(cl)sendScalado(o,d,pid);
+  if(cl)sendScalado(o,d,pid,cls);
 }
 function unassign(o,d,pid){
   o=lead(o,d);
   const arr=S.assign[o.id]?.[d]||[];const i=arr.findIndex(e=>e.p===pid);if(i<0)return;
   const e=arr[i];arr.splice(i,1);
-  if(e.st!=='rascunho'&&e.st!=='nao_pode')send(pid,`Você foi retirado(a) da escala: ${where(o,d)}.`);
+  if(e.st!=='rascunho'&&e.st!=='nao_pode')send(pid,`Você foi retirado(a) da escala: ${where(o,d,e.cls)}.`);
   S.notifs.forEach(n=>{if(n.occ===o.id&&n.dept===d&&n.person===pid)n.resolved=true});
   return i;
 }
@@ -315,7 +347,7 @@ function closeMonth(d,ym){
   S.closedOn[d+'|'+ym]=S.today;
   const by={};
   for(const o of occsIn(ym)){if(o.date<S.today||!isLead(o,d))continue;
-    for(const e of slots(o,d))if(e.st==='rascunho'){e.st='avisado';(by[e.p]??=[]).push({occ:o.id,dept:d})}}
+    for(const e of slots(o,d))if(e.st==='rascunho'){e.st='avisado';(by[e.p]??=[]).push({occ:o.id,dept:d,cls:e.cls})}}
   for(const[pid,items]of Object.entries(by))
     send(pid,`Olá, ${first(pid)}! A escala de ${DEPTS[d].name} de ${monthLabel(ym)} foi fechada. Você está nestas datas:`,{kind:'resumo',items,dept:d,acts:[{l:'Confirmo todas',a:'confirmAll'}]});
 }
@@ -331,7 +363,7 @@ function runReminders(){
           if(S.sent[key]||due>S.today||due<co||due<r.created)continue;
           S.sent[key]=1;
           const acts=e.st==='confirmado'?[{l:'Não posso ir',a:'decline'}]:[{l:'Confirmo',a:'confirm'},{l:'Não posso ir',a:'decline'}];
-          send(e.p,`Lembrete: ${where(o,d)}.`,{kind:'lembrete',occ:o.id,dept:d,acts,time:r.hour});
+          send(e.p,`Lembrete: ${where(o,d,e.cls)}.`,{kind:'lembrete',occ:o.id,dept:d,acts,time:r.hour});
           S.log.push({ts:S.today+' '+r.hour,dept:d,text:`${person(e.p).name} · ${o.title} ${fmt(o.date)} · ${RULE[r.when]}`});
         }}}}
 }
@@ -345,8 +377,8 @@ function reply(mid,a,occId){
   if(a==='confirmAll'){for(const it of m.items){const e=ent(OC[it.occ],it.dept);if(e&&e.st==='avisado')e.st='confirmado'}m.done='Confirmo todas';out('Confirmo todas');send(m.to,'Obrigado! Suas presenças foram confirmadas.',{kind:'sys'})}
   if(a==='decline'||a==='declineOne'){const id=a==='declineOne'?occId:m.occ,d=m.dept,o=OC[id],e=ent(o,d);
     if(e&&e.st!=='nao_pode'){e.st='nao_pode';
-      const msg=`${person(m.to).name} avisou que não pode: ${where(o,d)}.`;
-      S.notifs.push({id:uid(),to:DEPTS[d].dir,dept:d,occ:id,person:m.to,text:msg,resolved:false});
+      const cl=e.cls?classOf(o,e.cls):null,msg=`${person(m.to).name} avisou que não pode: ${where(o,d,e.cls)}.${cl?.reserve?` Reserva da classe: ${person(cl.reserve).name}.`:''}`;
+      S.notifs.push({id:uid(),to:DEPTS[d].dir,dept:d,occ:id,cls:e.cls,person:m.to,text:msg,resolved:false});
       send(DEPTS[d].dir,msg,{kind:'sys'});}
     if(a==='decline')m.done='Não posso ir';
     out(a==='decline'?'Não posso ir':`Não posso ir em ${fmt(o.date)}`);send(m.to,'Certo, avisei o diretor. Ele vai cuidar da substituição.',{kind:'sys'});}
@@ -356,7 +388,7 @@ function reply(mid,a,occId){
 /* ---------- escala: métodos ---------- */
 function eligible(pid,o,d,ignoreDup=false){
   if(!ignoreDup&&active(o,d).some(e=>e.p===pid))return false;
-  return !blocked(pid,o)&&!restr(pid,o,d)&&!conflicts(pid,o,d).length;
+  return !blocked(pid,o,d)&&!restr(pid,o,d)&&!conflicts(pid,o,d).length;
 }
 function rodizio(d,ym){
   const T=team(d,ym.slice(0,4));if(!T.members.length)return 0;let n=0;
@@ -364,6 +396,13 @@ function rodizio(d,ym){
     let g=0;while(active(o,d).length<vagas(d,o)&&g++<T.members.length){
       const pid=T.members[T.rot%T.members.length];T.rot=(T.rot+1)%T.members.length;
       if(eligible(pid,o,d)){assignP(o,d,pid);n++}}}
+  return n;
+}
+function esfill(ym){
+  let n=0;const E=esY(ym.slice(0,4));
+  for(const o of occsIn(ym)){if(o.date<S.today||!o.depts.includes('es'))continue;
+    for(const cl of E.classes){if(slots(o,'es').some(e=>e.cls===cl.id))continue;
+      const p=esTitular(cl,E,o.date);if(p&&eligible(p,o,'es')){assignP(o,'es',p,undefined,cl.id);n++}}}
   return n;
 }
 function sugerir(d,ym){
@@ -386,10 +425,16 @@ function pedirDisp(d,ym){
 
 /* ---------- semente ---------- */
 function seed(){
-  S={today:'2026-12-20',as:null,tab:'inicio',pane:'app',wa:'p_antonio',month:'2026-12',dept:'diaconato',year:'2026',modal:null,
+  S={v:2,today:'2026-12-20',as:null,tab:'inicio',pane:'app',wa:'p_antonio',month:'2026-12',dept:'diaconato',year:'2026',modal:null,
     people:PEOPLE0.map(([k,n],i)=>({id:'p_'+k,name:n,phone:'(00) 90000-'+String(1000+i)})),
     teams:{},assign:{},closedOn:{},rules:{},sent:{},log:[],msgs:[],notifs:[],unav:[],pend:[],extras:[],avail:{},availDone:{},availAsked:{},
-    dgroups:{sonoplastia:{sabado_manha:true}},vagasCfg:{sonoplastia:{es:2,cd:2,cj:2,co:1,cdo:1},recepcao:{es:3,cd:4,cj:2,co:2,cdo:2}},specials:SUGG.map(x=>({...x,sug:{from:x.from,to:x.to},start:'19:30',end:'21:00',dows:[0,1,2,3,4,5,6],dept:null,custom:false})),anciao:Object.fromEntries(MONTHS.map((m,i)=>[m,['p_paulo','p_joaquim','p_elias'][i%3]])),csv:CSV_EX,flash:'',restr:{p_pedro:[{id:'rs1',dows:[3],all:false,from:'18:00',to:'23:00',note:'trabalha à noite'}],p_anabeatriz:[{id:'rs2',dows:[0,3],all:false,from:'18:00',to:'23:00',note:'faz faculdade'}],p_tiago:[{id:'rs3',dows:[3],all:true,from:'',to:'',note:'plantão'}]}};
+    tplOff:{cj:FROM},dgroups:{sonoplastia:{sabado_manha:true}},vagasCfg:{sonoplastia:{es:2,cd:2,cj:2,co:1,cdo:1},recepcao:{es:3,cd:4,cj:2,co:2,cdo:2},louvor:{es:1,cd:1,cj:1,co:1,cdo:1,especial:1,extra:1},musica:{es:1,cd:2,cj:1,co:1,cdo:1,especial:2,extra:1}},specials:SUGG.map(x=>({...x,sug:{from:x.from,to:x.to},start:'19:30',end:'21:00',dows:[0,1,2,3,4,5,6],dept:null,custom:false})),anciao:Object.fromEntries(MONTHS.map((m,i)=>[m,['p_paulo','p_joaquim','p_elias'][i%3]])),csv:CSV_EX,flash:'',restr:{p_pedro:[{id:'rs1',dows:[3],all:false,from:'18:00',to:'23:00',note:'trabalha à noite'}],p_anabeatriz:[{id:'rs2',dows:[0,3],all:false,from:'18:00',to:'23:00',note:'faz faculdade'}],p_tiago:[{id:'rs3',dows:[3],all:true,from:'',to:'',note:'plantão'}]}};
+  const ESC=y=>({def:'semanal',classes:[
+    {id:y+'-c1',name:'Adultos 1',mode:null,teachers:['p_renato','p_monica'],reserve:'p_nilza'},
+    {id:y+'-c2',name:'Adultos 2',mode:'fixo',teachers:['p_fabio'],reserve:'p_eduardo'},
+    {id:y+'-c3',name:'Adultos 3',mode:'mensal',teachers:['p_claudia','p_vera'],reserve:'p_simone'},
+    {id:y+'-c4',name:'Adultos 4',mode:null,teachers:['p_otavio','p_tereza'],reserve:'p_elisa'}]});
+  S.es={'2026':ESC('2026'),'2027':ESC('2027')};
   const T=(d,y,m,method)=>S.teams[d+'|'+y]={method,members:m.map(k=>'p_'+k),rot:0};
   T('diaconato','2026',['carlos','antonio','pedro','marcos','gabriel'],'rodizio');
   T('recepcao','2026',['helena','anabeatriz','rute','debora','sara'],'rodizio');
@@ -399,42 +444,64 @@ function seed(){
   T('recepcao','2027',['helena','anabeatriz','rute','sara','luciana'],'disp');
   T('sonoplastia','2027',['lucas','tiago','gabriel','daniel'],'rodizio');
   T('familia','2027',['sandra','rafael','cintia'],'manual');
+  for(const y of ['2026','2027']){
+    T('es',y,['renato','monica','fabio','claudia','vera','otavio','tereza','eduardo','simone','nilza','elisa'],'manual');
+    T('louvor',y,['wagner','juliana','samuel','larissa'],'rodizio');
+    T('musica',y,['priscila','hugo','bruna','davi','noemi'],'rodizio');}
   for(const d of Object.keys(DEPTS))S.rules[d]=[{id:'r1'+d,when:'vespera',hour:'18:00',created:'2026-12-01'},{id:'r2'+d,when:'dia',hour:'07:00',created:'2026-12-01'}];
   S.rules.diaconato.push({id:'r3d',when:'semana',hour:'08:00',created:'2026-12-01'});
   S.extras.push({id:'x0@2027-01-02',title:'Batismo',date:'2027-01-02',start:'16:00',end:'17:30',owner:null});
   refreshOC();
   S.unav.push({p:'p_antonio',date:'2026-12-26',church:'Igreja Vila Nova',src:'regional'});
+  esfill('2026-12');closeMonth('es','2026-12');
   rodizio('diaconato','2026-12');closeMonth('diaconato','2026-12');
   rodizio('recepcao','2026-12');closeMonth('recepcao','2026-12');
   rodizio('sonoplastia','2026-12');
+  rodizio('louvor','2026-12');closeMonth('louvor','2026-12');
+  rodizio('musica','2026-12');
   S.msgs.forEach(m=>m.seed=1);
 }
 
 /* ---------- visões ---------- */
 const chipEntry=(o,d,e,ed)=>{
-  const bl=blocked(e.p,o),cf=conflicts(e.p,o,d),rs=restr(e.p,o,d);
+  const bl=blocked(e.p,o,d),cf=conflicts(e.p,o,d),rs=restr(e.p,o,d);
   const lab={rascunho:'rascunho',avisado:'avisado',confirmado:'confirmou',nao_pode:'não pode'}[e.st];
-  return `<button class="chip ${e.st}" ${ed?`data-act="entry" data-occ="${o.id}" data-dept="${d}" data-p="${e.p}"`:'disabled'} title="${lab}">${esc(person(e.p).name)} <span class="tag ${e.st==='confirmado'?'ok':e.st==='nao_pode'?'bad':e.st==='avisado'?'info':''}">${lab}</span>${bl?` <span class="tag bad" title="${esc(bl)}">bloqueado</span>`:''}${cf.length?` <span class="tag warn" title="${esc(cf.join('; '))}">conflito</span>`:''}${rs?` <span class="tag warn" title="${esc(rs)}">restrição</span>`:''}</button>`;
+  return `<button class="chip ${e.st}" ${ed?`data-act="entry" data-occ="${o.id}" data-dept="${d}" data-p="${e.p}" data-cls="${e.cls||''}"`:'disabled'} title="${lab}">${esc(person(e.p).name)} <span class="tag ${e.st==='confirmado'?'ok':e.st==='nao_pode'?'bad':e.st==='avisado'?'info':''}">${lab}</span>${bl?` <span class="tag bad" title="${esc(bl)}">bloqueado</span>`:''}${cf.length?` <span class="tag warn" title="${esc(cf.join('; '))}">conflito</span>`:''}${rs?` <span class="tag warn" title="${esc(rs)}">restrição</span>`:''}</button>`;
 };
 function slotsHtml(o,d,editable){
   const past=o.date<S.today,ed=editable&&canEdit(d)&&!past;
+  if(d==='es')return esSlotsHtml(o,d,ed);
   let h=slots(o,d).map(e=>chipEntry(o,d,e,ed&&true)).join('');
   for(let i=active(o,d).length;i<vagas(d,o);i++)h+=ed?`<button class="chip empty" data-act="slot" data-occ="${o.id}" data-dept="${d}">+ Escalar</button>`:`<span class="chip empty">vaga aberta</span>`;
   return h;
 }
-const covHtml=o=>`<span class="cov">${o.depts.map(d=>{const a=active(o,d).length,v=vagas(d,o);return `<span class="${a>=v?'full':a?'part':'none'}" title="${DEPTS[d].name}">${DEPTS[d].name.slice(0,3)} ${a}/${v}</span>`}).join('')}</span>`;
+const covDepts=o=>isGen()?o.depts:o.depts.filter(d=>d===role().dept);
+function esSlotsHtml(o,d,ed){
+  const E=esY(o.date.slice(0,4));let h='';
+  for(const cl of E.classes){
+    const all=slots(o,d).filter(e=>e.cls===cl.id),act=all.find(e=>e.st!=='nao_pode');
+    h+=`<div class="row" style="width:100%"><span class="small muted" style="min-width:84px">${esc(cl.name)}</span>${all.filter(e=>e!==act).map(e=>chipEntry(o,d,e,ed)).join('')}${act?chipEntry(o,d,act,ed):ed?`<button class="chip empty" data-act="slot" data-occ="${o.id}" data-dept="${d}" data-cls="${cl.id}">+ Escalar</button>`:'<span class="chip empty">vaga aberta</span>'}</div>`}
+  return h||'<span class="small muted">Nenhuma classe cadastrada. Crie em Equipe.</span>';
+}
+const covHtml=o=>`<span class="cov">${covDepts(o).map(d=>{const a=active(o,d).length,v=vagas(d,o);return `<span class="${a>=v?'full':a?'part':'none'}" title="${DEPTS[d].name}">${DEPTS[d].abbr} ${a}/${v}</span>`}).join('')}</span>`;
 const typeTag=o=>o.type==='especial'?'<span class="tag warn">especial</span>':o.type==='extra'?'<span class="tag info">extra</span>':'';
 
+const resBtn=n=>{
+  if(n.dept!=='es'||!canEdit('es'))return '';
+  const o=OC[n.occ],cl=o&&classOf(o,n.cls);if(!cl?.reserve)return '';
+  const ok=eligible(cl.reserve,o,'es');
+  return `<button class="btn sm pri" data-act="subres" data-n="${n.id}" ${ok?'':'disabled title="Reserva indisponível neste horário"'}>Escalar a reserva: ${esc(first(cl.reserve))}</button>`;
+};
 function vInicio(){
   const r=role(),h=[];
   h.push(`<div><h3>Olá, ${esc(first(S.as))}</h3><div class="muted small">${esc(r.l)}</div></div>`);
   const ns=S.notifs.filter(n=>!n.resolved&&(isGen()||n.to===S.as));
-  if(ns.length)h.push(`<div class="card bad"><h3>Pendências (${ns.length})</h3>${ns.map(n=>`<div class="row sp"><span class="small">${esc(n.text)}</span><span class="row"><button class="btn sm pri" data-act="sub" data-n="${n.id}" ${canEdit(n.dept)?'':'disabled'}>Escolher substituto</button><button class="btn sm" data-act="dismiss" data-n="${n.id}">Dispensar</button></span></div>`).join('')}</div>`);
+  if(ns.length)h.push(`<div class="card bad"><h3>Pendências (${ns.length})</h3>${ns.map(n=>`<div class="row sp"><span class="small">${esc(n.text)}</span><span class="row">${resBtn(n)}${canEdit(n.dept)?`<button class="btn sm pri" data-act="sub" data-n="${n.id}">Escolher substituto</button>`:''}<button class="btn sm" data-act="dismiss" data-n="${n.id}">Dispensar</button></span></div>`).join('')}</div>`);
   else h.push(`<div class="card"><span class="muted small">Nenhuma pendência. Quando alguém avisar que não pode ir, aparece aqui.</span></div>`);
   const al=[];
   for(const o of occList()){if(o.date<S.today)continue;
     for(const d of o.depts)for(const e of isLead(o,d)?slots(o,d):[]){if(e.st==='nao_pode')continue;if(!(isGen()||canEdit(d)))continue;
-      const bl=blocked(e.p,o),cf=conflicts(e.p,o,d),rs=restr(e.p,o,d);
+      const bl=blocked(e.p,o,d),cf=conflicts(e.p,o,d),rs=restr(e.p,o,d);
       if(bl)al.push(`${person(e.p).name} está bloqueado(a) em ${fmt(o.date)} (${bl.toLowerCase()}), mas escalado(a) em ${DEPTS[d].name} · ${o.title}.`);
       else if(rs)al.push(`${person(e.p).name} tem restrição (${rs}) em ${fmt(o.date)}, mas está escalado(a) em ${DEPTS[d].name} · ${uTitle(o,d)}.`);
       else if(cf.length)al.push(`${person(e.p).name} está em dois lugares em ${fmt(o.date)}: ${DEPTS[d].name} · ${o.title} e ${cf[0]}.`)}}
@@ -442,14 +509,15 @@ function vInicio(){
   const clash=spClashes();
   if(clash.length&&role().r!=='tesoureiro')h.push(`<div class="card warn"><h3>Programações especiais que se sobrepõem</h3>${clash.map(a=>`<span class="small">${esc(a)}</span>`).join('')}</div>`);
   const up=occList().filter(o=>o.date>=S.today).slice(0,7);
-  h.push(`<div class="card"><h3>Próximas programações</h3>${up.map(o=>`<div class="row sp"><span><b>${fmt(o.date)}</b> ${o.start} ${esc(o.title)} ${typeTag(o)}</span>${covHtml(o)}</div>`).join('')}<span class="muted small">Cobertura: vagas preenchidas por departamento (Dia, Rec, Son, Min).</span></div>`);
+  h.push(`<div class="card"><h3>Próximas programações</h3>${up.map(o=>`<div class="row sp"><span><b>${fmt(o.date)}</b> ${o.start} ${esc(o.title)} ${typeTag(o)}</span>${covHtml(o)}</div>`).join('')}<span class="muted small">${isGen()?'Cobertura: vagas preenchidas por departamento (Dia, Rec, Son, Lou, Mús, ES, Min).':'Vagas preenchidas da sua equipe.'}</span></div>`);
   h.push(`<details class="card"><summary>Roteiro de teste</summary><ol class="small">
    <li>Em <b>Escala</b> (Diaconato, janeiro de 2027), aplique o rodízio e feche a escala. Veja as mensagens no WhatsApp.</li>
    <li>No WhatsApp, abra o celular de um diácono e toque em <b>Não posso ir</b>. Volte ao app e escolha o substituto.</li>
-   <li>Clique em <b>+1 semana</b> no topo e veja os lembretes chegarem.</li>
+   <li>Clique em <b>+1 semana</b> (aba <b>Ajustes</b> no celular) e veja os lembretes chegarem.</li>
    <li>Em <b>Equipe</b> (2027, Recepção): peça disponibilidade, responda pelo WhatsApp de duas pessoas e peça a sugestão.</li>
    <li>Em <b>Regional</b>, importe o exemplo e confirme o nome que o sistema não reconheceu.</li>
    <li>Em Escala de Sonoplastia, tente escalar Gabriel Rocha onde ele já está no Diaconato e veja o aviso.</li>
+   <li>Entre como <b>Diretora da Escola Sabatina</b>, abra <b>Equipe</b> e mude o rodízio de uma classe (ou a regra padrão). A prévia mostra quem dá aula nos próximos sábados.</li>
    <li>Troque em <b>Ver como</b> para ver o que cada papel enxerga.</li></ol></details>`);
   return h.join('');
 }
@@ -458,6 +526,7 @@ function vProg(){
   const f=S.pf||'todas';
   const all=occList().filter(o=>o.date>=S.today&&(f==='todas'||o.type===f)),list=all.slice(0,S.progN||40);
   let h=`<div class="row sp"><div class="seg" style="flex:1">${['todas','semanal','especial','extra'].map(k=>`<button data-act="pf" data-k="${k}" aria-pressed="${f===k}">${{todas:'Todas',semanal:'Semanais',especial:'Especiais',extra:'Extras'}[k]}</button>`).join('')}</div>${isGen()?'<button class="btn pri" data-act="newprog">+ Extra</button>':''}</div>`;
+  if(isGen())h+=`<details class="card"><summary>Programações semanais da igreja</summary><span class="small muted">Quais cultos semanais a igreja realiza. ${canCfg()?'Ao desligar um, ele sai da programação a partir de hoje; escalas futuras dele são descartadas e quem já foi avisado recebe o cancelamento.':'Só o pastor e os anciãos alteram.'}</span>${TPL.map(t=>{const off=!!S.tplOff[t.id];return `<div class="row sp" style="margin-top:6px"><span>${esc(t.title)} <span class="muted small">${DOW[t.dow]} ${t.start}</span></span><div class="seg" style="width:210px"><button data-act="tpl" data-id="${t.id}" data-v="1" aria-pressed="${!off}" ${canCfg()?'':'disabled'}>Acontece</button><button data-act="tpl" data-id="${t.id}" data-v="0" aria-pressed="${off}" ${canCfg()?'':'disabled'}>Não acontece</button></div></div>`}).join('')}</details>`;
   let last='';
   for(const o of list){
     if(o.date!==last){h+=`<div class="day">${fmtL(o.date)}</div>`;last=o.date}
@@ -470,21 +539,22 @@ function vProg(){
 
 function vEscala(){
   const eds=editableDepts();if(!eds.includes(S.dept))S.dept=eds[0];
-  const d=S.dept,ym=S.month,y=ym.slice(0,4),T=team(d,y),cl=isClosed(d,ym),ed=canEdit(d);
+  const d=S.dept,ym=S.month,y=ym.slice(0,4),T=team(d,y),cl=isClosed(d,ym),ed=canEdit(d),isES=d==='es';
   let h=`<div class="row">${eds.length>1?`<label class="field" style="flex:1">Departamento<select data-act="dept">${eds.map(k=>`<option value="${k}" ${k===d?'selected':''}>${DEPTS[k].name}</option>`).join('')}</select></label>`:`<h3 style="flex:1">${DEPTS[d].name}</h3>`}
-    <label class="field" style="flex:1">Mês<select data-act="month">${MONTHS.map(m=>`<option value="${m}" ${m===ym?'selected':''}>${monthLabel(m)}</option>`).join('')}</select></label></div>
-    <div class="card"><div class="row sp"><b>Equipe de ${y}</b><span class="muted small">${T.members.length} pessoas</span></div>
-    <div class="seg">${Object.keys(METHOD).map(k=>`<button data-act="method" data-k="${k}" aria-pressed="${T.method===k}">${METHOD[k][0]}</button>`).join('')}</div>
-    <span class="small muted">${METHOD[T.method][1]}</span>`;
+    <div class="field" style="flex:none">Mês<div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn navb" data-act="mnav" data-dl="-1" aria-label="Mês anterior" ${MONTHS.indexOf(ym)>0?'':'disabled'}>‹</button><b role="status" aria-label="${monthLabel(ym)}" style="min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-size:16px;color:var(--ink)">${ym.slice(5)}/${ym.slice(2,4)}</b><button class="btn navb" data-act="mnav" data-dl="1" aria-label="Próximo mês" ${MONTHS.indexOf(ym)<MONTHS.length-1?'':'disabled'}>›</button></div></div></div>
+    <div class="card"><div class="row sp"><b>${isES?'Professores':'Equipe'} de ${y}</b><span class="muted small">${T.members.length} pessoas</span></div>
+    ${isES?'<span class="small muted">As classes seguem as regras de rodízio definidas em <b>Equipe</b>. O reserva de cada classe é indicado quando o professor avisa que não pode.</span>':`<div class="seg">${Object.keys(METHOD).map(k=>`<button data-act="method" data-k="${k}" aria-pressed="${T.method===k}">${METHOD[k][0]}</button>`).join('')}</div>
+    <span class="small muted">${METHOD[T.method][1]}</span>`}`;
   const mo=occsIn(ym).filter(o=>o.depts.includes(d)&&isLead(o,d));
   const emptyN=mo.filter(o=>o.date>=S.today).reduce((a,o)=>a+Math.max(0,vagas(d,o)-active(o,d).length),0);
   if(ed){
+    if(isES)h+=`<div class="row"><button class="btn pri" data-act="esfill">Preencher pelas regras das classes</button></div>`;
     if(T.method==='rodizio')h+=`<div class="row"><button class="btn pri" data-act="rod">Aplicar rodízio nas vagas vazias</button></div>`;
     if(T.method==='disp'){const asked=S.availAsked[d+'|'+ym],ans=T.members.filter(p=>S.availDone[d+'|'+ym+'|'+p]).length;
       h+=`<div class="row"><button class="btn" data-act="ask">${asked?'Pedir de novo':'Pedir disponibilidade pelo WhatsApp'}</button>${asked?`<span class="small">${ans}/${T.members.length} responderam</span>`:''}<button class="btn pri" data-act="sug" ${asked?'':'disabled'}>Sugerir escala</button></div>`}
     h+=cl?`<div class="row sp"><span class="tag ok">escala fechada em ${fmt(S.closedOn[d+'|'+ym])}</span><span class="small muted">Mudanças agora avisam a pessoa na hora.</span></div>`
       :`<div class="row sp"><span class="small ${emptyN?'':'muted'}">${emptyN} vagas vazias</span><button class="btn pri" data-act="close" ${T.members.length?'':'disabled'}>Fechar escala de ${MONL[+ym.slice(5)-1]}</button></div>`;
-  }else h+=`<span class="small muted">Somente leitura: este departamento é de outro diretor.</span>`;
+  }else h+=`<span class="small muted">Somente leitura: ${isGen()?'a coordenação acompanha a escala; quem altera é o diretor do departamento.':'este departamento é de outro diretor.'}</span>`;
   h+='</div>';
   if(!T.members.length)h+=`<div class="card warn"><span class="small">A equipe de ${y} está vazia. Monte em <b>Equipe</b>.</span></div>`;
   for(const o of mo){
@@ -505,7 +575,7 @@ function spCard(x){
   if(x.st==='sim'){
     h+=`<div class="row" style="align-items:flex-end"><label class="field">De<input type="date" data-act="spf" data-f="from" data-id="${x.id}" value="${x.from}" min="${FROM}" max="${TO}"></label><label class="field">Até<input type="date" data-act="spf" data-f="to" data-id="${x.id}" value="${x.to}" min="${FROM}" max="${TO}"></label><label class="field">Início<input type="time" data-act="spf" data-f="start" data-id="${x.id}" value="${x.start}"></label><label class="field">Fim<input type="time" data-act="spf" data-f="end" data-id="${x.id}" value="${x.end}"></label></div>
      <div class="row">${[0,1,2,3,4,5,6].map(i=>`<label class="chip"><input type="checkbox" data-act="spdow" data-id="${x.id}" data-d="${i}" ${x.dows.includes(i)?'checked':''}> ${DOW[i]}</label>`).join('')}</div>
-     <label class="field">Departamento responsável (opcional)<select data-act="spf" data-f="dept" data-id="${x.id}"><option value="">Nenhum</option>${Object.entries(DEPTS).filter(([k])=>!REQ.includes(k)).map(([k,v])=>`<option value="${k}" ${x.dept===k?'selected':''}>${v.name}</option>`).join('')}</select></label>
+     <label class="field">Departamento responsável (opcional)<select data-act="spf" data-f="dept" data-id="${x.id}"><option value="">Nenhum</option>${Object.entries(DEPTS).filter(([k])=>!REQ.includes(k)&&k!=='es').map(([k,v])=>`<option value="${k}" ${x.dept===k?'selected':''}>${v.name}</option>`).join('')}</select></label>
      <div class="row sp"><span class="small">${n} programações em ${rng(x.from,x.to)}${diff?' <span class="tag warn">data diferente da sugerida</span>':''}</span>${diff?`<button class="btn sm" data-act="spreset" data-id="${x.id}">Voltar às datas sugeridas</button>`:''}</div>
      <span class="small muted">Os cultos normais (sábado, domingo e quarta) nessas datas saem da programação. Escalas que já existiam neles são descartadas e quem já foi avisado recebe o cancelamento.</span>`;
   }
@@ -530,24 +600,25 @@ function vLembretes(){
   const rs=S.rules[d]||[];
   h+=rs.length?rs.map(r=>`<div class="row sp"><span>${RULE[r.when]} <span class="muted">às ${r.hour}</span></span>${ed?`<button class="btn sm bad" data-act="rmrule" data-r="${r.id}">Remover</button>`:''}</div>`).join(''):'<span class="muted small">Nenhum lembrete. Só o aviso ao escalar será enviado.</span>';
   if(ed)h+=`<div class="row" style="align-items:flex-end"><label class="field" style="flex:2">Quando<select id="rl-when">${Object.entries(RULE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label class="field">Hora<select id="rl-hour">${hours.map(x=>`<option ${x==='18:00'?'selected':''}>${x}</option>`).join('')}</select></label><button class="btn pri" data-act="addrule">Adicionar</button></div>`;
-  h+=`<span class="small muted">Só vale para meses com escala fechada. Use “+1 dia” e “+1 semana” no topo para ver os envios.</span></div>`;
+  h+=`<span class="small muted">Só vale para meses com escala fechada. Use “+1 dia” e “+1 semana” (em Ajustes, no celular) para ver os envios.</span></div>`;
   const lg=S.log.filter(x=>x.dept===d).slice(-10).reverse();
   h+=`<div class="card"><b>Enviados (simulação)</b>${lg.length?lg.map(x=>`<span class="small"><span class="muted">${fmt(x.ts.slice(0,10))} ${x.ts.slice(11)}</span> ${esc(x.text)}</span>`).join(''):'<span class="muted small">Nada enviado ainda.</span>'}</div>`;
   return h;
 }
 
 function vEquipe(){
-  const eds=editableDepts();if(!eds.includes(S.dept))S.dept=eds[0];const d=S.dept,y=S.year,T=team(d,y),ed=canEdit(d);
+  const eds=editableDepts();if(!eds.includes(S.dept))S.dept=eds[0];const d=S.dept,y=S.year,T=team(d,y),ed=canEdit(d),isES=d==='es';
   let h=`<div class="row"><label class="field" style="flex:1">Departamento<select data-act="dept">${eds.map(k=>`<option value="${k}" ${k===d?'selected':''}>${DEPTS[k].name}</option>`).join('')}</select></label>
     <label class="field">Ano<select data-act="year">${['2026','2027'].map(k=>`<option ${k===y?'selected':''}>${k}</option>`).join('')}</select></label></div>
     <span class="small muted">A equipe vale para o ano. O histórico do ano anterior fica guardado. Membros não usam o sistema: recebem tudo pelo WhatsApp.</span>`;
-  h+=`<div class="card"><b>Programações de ${DEPTS[d].name}</b><span class="small muted">Como o departamento enxerga as programações ao escalar. Vale para todos os anos.</span>${GROUPS.map(g=>{const on=grouped(d,g);return `<div class="row sp"><span>${g.label}</span><div class="seg" style="width:200px"><button data-act="grp" data-g="${g.id}" data-v="0" aria-pressed="${!on}" ${ed?'':'disabled'}>Separadas</button><button data-act="grp" data-g="${g.id}" data-v="1" aria-pressed="${on}" ${ed?'':'disabled'}>Uma só</button></div></div><span class="small muted">${on?'A mesma equipe serve nas duas e a escala aparece como uma programação só.':'Cada uma é escalada separadamente.'}</span>`}).join('')}</div>`;
-  const prow=[];
-  for(const t of TPL){const g=GROUPS.find(x=>x.tpls.includes(t.id));if(g&&grouped(d,g)&&g.tpls[0]!==t.id)continue;
+  if(!isES)h+=`<div class="card"><b>Programações de ${DEPTS[d].name}</b><span class="small muted">Como o departamento enxerga as programações ao escalar. Vale para todos os anos.</span>${GROUPS.map(g=>{const on=grouped(d,g);return `<div class="row sp"><span>${g.label}</span><div class="seg" style="width:200px"><button data-act="grp" data-g="${g.id}" data-v="0" aria-pressed="${!on}" ${ed?'':'disabled'}>Separadas</button><button data-act="grp" data-g="${g.id}" data-v="1" aria-pressed="${on}" ${ed?'':'disabled'}>Uma só</button></div></div><span class="small muted">${on?'A mesma equipe serve nas duas e a escala aparece como uma programação só.':'Cada uma é escalada separadamente.'}</span>`}).join('')}</div>`;
+  const prow=[];if(!isES){
+  for(const t of TPL.filter(t=>!S.tplOff[t.id])){const g=GROUPS.find(x=>x.tpls.includes(t.id));if(g&&grouped(d,g)&&g.tpls[0]!==t.id)continue;
     prow.push([t.id,g&&grouped(d,g)?g.label:t.title,['sáb','dom','qua'][t.dow===6?0:t.dow===0?1:2]])}
   prow.push(['especial','Programações especiais',''],['extra','Programações extras','']);
-  h+=`<div class="card"><b>Pessoas por programação</b><span class="small muted">Quantas pessoas de ${DEPTS[d].name} servem em cada tipo de programação. Culto de sábado costuma pedir equipe maior.</span>${prow.map(([k,l,w])=>{const n=vagasKey(d,k);return `<div class="row sp"><span>${esc(l)} <span class="muted small">${w}</span></span><span class="row" style="gap:4px"><button class="btn sm" data-act="vg" data-k="${k}" data-dl="-1" ${ed&&n>1?'':'disabled'} aria-label="Menos uma pessoa em ${esc(l)}">−</button><b style="min-width:22px;text-align:center;font-variant-numeric:tabular-nums">${n}</b><button class="btn sm" data-act="vg" data-k="${k}" data-dl="1" ${ed&&n<10?'':'disabled'} aria-label="Mais uma pessoa em ${esc(l)}">+</button></span></div>`}).join('')}<span class="small muted">Vale para vagas ainda vazias. Quem já está escalado continua na escala.</span></div>`;
-  h+=`<div class="card"><div class="row sp"><b>Equipe de ${y}</b><span class="tag">${METHOD[T.method][0]}</span></div>`;
+  h+=`<div class="card"><b>Pessoas por programação</b><span class="small muted">Quantas pessoas de ${DEPTS[d].name} servem em cada tipo de programação. Culto de sábado costuma pedir equipe maior.</span>${prow.map(([k,l,w])=>{const n=vagasKey(d,k);return `<div class="row sp"><span>${esc(l)} <span class="muted small">${w}</span></span><span class="row" style="gap:4px"><button class="btn sm" data-act="vg" data-k="${k}" data-dl="-1" ${ed&&n>1?'':'disabled'} aria-label="Menos uma pessoa em ${esc(l)}">−</button><b style="min-width:22px;text-align:center;font-variant-numeric:tabular-nums">${n}</b><button class="btn sm" data-act="vg" data-k="${k}" data-dl="1" ${ed&&n<10?'':'disabled'} aria-label="Mais uma pessoa em ${esc(l)}">+</button></span></div>`}).join('')}<span class="small muted">Vale para vagas ainda vazias. Quem já está escalado continua na escala.</span></div>`;}
+  if(isES)h+=esCfgHtml(y,ed);
+  h+=`<div class="card"><div class="row sp"><b>${isES?'Professores':'Equipe'} de ${y}</b>${isES?`<span class="muted small">${T.members.length} pessoas</span>`:`<span class="tag">${METHOD[T.method][0]}</span>`}</div>`;
   h+=T.members.length?T.members.map((p,i)=>`<div class="row sp mrow"><span>${i+1}. ${esc(person(p).name)}${(S.restr?.[p]||[]).length?` <span class="tag warn">${S.restr[p].length} restrição${S.restr[p].length>1?'ões':''}</span>`:''}</span>${ed?`<button class="btn sm" data-act="menu" data-p="${p}" aria-label="Opções de ${esc(person(p).name)}" aria-expanded="${S.menu===p}">⋮</button>`:''}${S.menu===p?`<div class="menu"><button data-act="editc" data-p="${p}">Editar contato</button><button data-act="restr" data-p="${p}">Restrições de horário</button><button data-act="mv" data-p="${p}" data-d="-1" ${i?'':'disabled'}>Subir na ordem</button><button data-act="mv" data-p="${p}" data-d="1" ${i<T.members.length-1?'':'disabled'}>Descer na ordem</button><button class="bad" data-act="rmm" data-p="${p}">Tirar da equipe</button></div>`:''}</div>`).join(''):'<span class="muted small">Sem membros neste ano.</span>';
   h+='</div>';
   if(ed){
@@ -560,6 +631,26 @@ function vEquipe(){
   return h;
 }
 
+function esCfgHtml(y,ed){
+  const E=esY(y),T=team('es',y),dis=ed?'':'disabled',sel='style="flex:1;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg)"';
+  const sats=[];for(let i=0,dt=S.today;i<42&&sats.length<4;i++,dt=addDays(dt,1))if(dowOf(dt)===6)sats.push(dt);
+  const opts=(arr,cur)=>arr.map(p=>`<option value="${p}" ${cur===p?'selected':''}>${esc(person(p).name)}</option>`).join('');
+  let h=`<div class="card"><b>Classes de ${y}</b><span class="small muted">O diretor cria as classes e define como os professores se revezam: uma regra padrão para todas e, se quiser, uma regra própria em cada classe. Mudanças valem para vagas ainda vazias; quem já está escalado continua.</span>
+    <label class="field">Regra padrão para todas as classes<select data-act="esdef" ${dis}>${Object.entries(ESMODE).map(([k,v])=>`<option value="${k}" ${E.def===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
+    <span class="small muted">${ESMODE[E.def][1]}</span></div>`;
+  for(const c of E.classes){
+    const m=c.mode||E.def,free=T.members.filter(p=>!c.teachers.includes(p));
+    h+=`<div class="card"><div class="row sp"><b>${esc(c.name)}</b>${ed?`<button class="btn sm bad" data-act="esrmc" data-c="${c.id}">Remover classe</button>`:''}</div>
+     <label class="field">Rodízio desta classe<select data-act="escm" data-c="${c.id}" ${dis}><option value="" ${c.mode?'':'selected'}>Padrão (${ESMODE[E.def][0]})</option>${Object.entries(ESMODE).map(([k,v])=>`<option value="${k}" ${c.mode===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
+     <span class="small muted">${ESMODE[m][1]}</span>
+     <b class="small">Professores ${m==='fixo'?'(o primeiro é o titular)':'(na ordem do rodízio)'}</b>
+     ${c.teachers.length?c.teachers.map((p,i)=>`<div class="row sp"><span>${i+1}. ${esc(person(p).name)}</span>${ed?`<span class="row" style="gap:4px"><button class="btn sm" data-act="esmvt" data-c="${c.id}" data-p="${p}" data-d="-1" ${i?'':'disabled'} aria-label="Subir ${esc(person(p).name)}">↑</button><button class="btn sm" data-act="esmvt" data-c="${c.id}" data-p="${p}" data-d="1" ${i<c.teachers.length-1?'':'disabled'} aria-label="Descer ${esc(person(p).name)}">↓</button><button class="btn sm bad" data-act="esrmt" data-c="${c.id}" data-p="${p}">Tirar</button></span>`:''}</div>`).join(''):'<span class="small muted">Nenhum professor.</span>'}
+     ${ed&&free.length?`<div class="row"><select id="es-t-${c.id}" ${sel}>${opts(free)}</select><button class="btn" data-act="estadd" data-c="${c.id}">Adicionar professor</button></div>`:''}
+     <label class="field">Substituto reserva<select data-act="esres" data-c="${c.id}" ${dis}><option value="">Nenhum</option>${opts(free,c.reserve)}</select></label>
+     <span class="small muted">Próximos sábados: ${sats.map(dt=>{const t=esTitular(c,E,dt);return `${fmt(dt).slice(4)} ${t?esc(first(t)):'sem professor'}`}).join(' · ')}</span></div>`}
+  if(ed)h+=`<div class="card"><b>Nova classe</b><div class="row"><input id="es-newc" placeholder="Ex.: Adultos 5" style="flex:1;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)"><button class="btn pri" data-act="esaddc">Criar</button></div>${S.flash?`<span class="small" style="color:var(--bad)">${esc(S.flash)}</span>`:''}</div>`;
+  return h;
+}
 function vRegional(){
   let h=`<span class="small muted">A escala regional de pregadores entra por planilha (colunas: nome completo, data, igreja). Quem está escalado em outra igreja fica bloqueado na data.</span>
    <div class="card"><label class="field">Planilha (cole o texto, separado por ; , ou tab)<textarea id="csv" data-act="csv">${esc(S.csv)}</textarea></label><div class="row"><button class="btn pri" data-act="imp">Importar</button><button class="btn" data-act="csvex">Carregar exemplo</button></div>${S.impMsg?`<span class="small">${esc(S.impMsg)}</span>`:''}</div>`;
@@ -578,15 +669,17 @@ function vAnciao(){
 /* ---------- modais ---------- */
 function mClose(){return `<button class="btn" data-act="closemodal">Fechar</button>`}
 function mSlot(m){
-  const o=OC[m.occ],d=m.dept,y=o.date.slice(0,4),T=team(d,y);
+  const o=OC[m.occ],d=m.dept,y=o.date.slice(0,4),T=team(d,y),cl=d==='es'&&m.cls?classOf(o,m.cls):null;
   const cnt=pid=>occsIn(o.date.slice(0,7)).reduce((a,x)=>a+(active(x,d).some(e=>e.p===pid)?1:0),0);
-  const rows=T.members.map(pid=>{const dup=active(o,d).some(e=>e.p===pid)&&pid!==m.old,bl=blocked(pid,o),cf=conflicts(pid,o,d),rs=restr(pid,o,d);
-    return `<button class="pick" data-act="pick" data-p="${pid}" ${bl||dup?'disabled':''}><span>${esc(person(pid).name)}<br><span class="small muted">${cnt(pid)} escalas no mês</span></span><span>${bl?`<span class="tag bad">${esc(bl)}</span>`:dup?'<span class="tag">já está</span>':rs?`<span class="tag warn">restrição: ${esc(rs)}</span>`:cf.length?`<span class="tag warn">conflito: ${esc(cf[0])}</span>`:'<span class="tag ok">livre</span>'}</span></button>`}).join('');
-  return `<h3>${m.old?'Escolher substituto':'Escalar'} · ${DEPTS[d].name}</h3><span class="small muted">${fmt(o.date)} ${uStart(o,d)} ${esc(uTitle(o,d))}</span>${m.old?`<span class="small">Substituindo ${esc(person(m.old).name)}.</span>`:''}${rows||'<span class="muted">Equipe vazia.</span>'}<span class="small muted">Pessoas escaladas em outra igreja ficam bloqueadas. Restrição de horário e conflito são só avisos.</span><div class="row">${mClose()}</div>`;
+  const ord=cl?[...new Set([cl.reserve,...cl.teachers,...T.members].filter(Boolean))]:T.members;
+  const rows=ord.map(pid=>{const dup=active(o,d).some(e=>e.p===pid)&&pid!==m.old,bl=blocked(pid,o,d),cf=conflicts(pid,o,d),rs=restr(pid,o,d),
+    rl=cl?(pid===cl.reserve?'<span class="tag info">reserva da classe</span> ':cl.teachers.includes(pid)?'<span class="tag">da classe</span> ':''):'';
+    return `<button class="pick" data-act="pick" data-p="${pid}" ${bl||dup?'disabled':''}><span>${esc(person(pid).name)}<br><span class="small muted">${cnt(pid)} escalas no mês</span></span><span>${rl}${bl?`<span class="tag bad">${esc(bl)}</span>`:dup?'<span class="tag">já está</span>':rs?`<span class="tag warn">restrição: ${esc(rs)}</span>`:cf.length?`<span class="tag warn">conflito: ${esc(cf[0])}</span>`:'<span class="tag ok">livre</span>'}</span></button>`}).join('');
+  return `<h3>${m.old?'Escolher substituto':'Escalar'} · ${DEPTS[d].name}${cl?' · '+esc(cl.name):''}</h3><span class="small muted">${fmt(o.date)} ${uStart(o,d)} ${esc(uTitle(o,d))}</span>${m.old?`<span class="small">Substituindo ${esc(person(m.old).name)}.</span>`:''}${rows||'<span class="muted">Equipe vazia.</span>'}<span class="small muted">Pessoas escaladas em outra igreja ou em outro departamento no mesmo horário (quando um deles é a Escola Sabatina) ficam bloqueadas. Restrição de horário e conflito são só avisos.</span><div class="row">${mClose()}</div>`;
 }
 function mEntry(m){
   const o=OC[m.occ],e=slots(o,m.dept).find(x=>x.p===m.p);if(!e)return mClose();
-  return `<h3>${esc(person(m.p).name)}</h3><span class="small muted">${DEPTS[m.dept].name} · ${fmt(o.date)} ${uStart(o,m.dept)} ${esc(uTitle(o,m.dept))}</span><span class="small">Situação: <b>${{rascunho:'rascunho (ainda não avisado)',avisado:'avisado, sem resposta',confirmado:'confirmou',nao_pode:'avisou que não pode'}[e.st]}</b></span>
+  return `<h3>${esc(person(m.p).name)}</h3><span class="small muted">${DEPTS[m.dept].name}${m.cls?' ('+esc(clsName(o,m.cls))+')':''} · ${fmt(o.date)} ${uStart(o,m.dept)} ${esc(uTitle(o,m.dept))}</span><span class="small">Situação: <b>${{rascunho:'rascunho (ainda não avisado)',avisado:'avisado, sem resposta',confirmado:'confirmou',nao_pode:'avisou que não pode'}[e.st]}</b></span>
    <div class="row"><button class="btn" data-act="swap">Trocar por outra pessoa</button><button class="btn bad" data-act="unassign">Tirar da escala</button>${mClose()}</div>`;
 }
 function mProg(m){
@@ -612,13 +705,13 @@ function mSpNew(){
   return `<h3>Nova programação especial</h3><label class="field">Nome<input id="sn-name" placeholder="Ex.: Semana de oração"></label>
   <div class="row"><label class="field" style="flex:1">De<input id="sn-from" type="date" min="${FROM}" max="${TO}"></label><label class="field" style="flex:1">Até<input id="sn-to" type="date" min="${FROM}" max="${TO}"></label></div>
   <div class="row"><label class="field">Início<input id="sn-start" type="time" value="19:30"></label><label class="field">Fim<input id="sn-end" type="time" value="21:00"></label></div>
-  <label class="field">Departamento responsável (opcional)<select id="sn-dept"><option value="">Nenhum</option>${Object.entries(DEPTS).filter(([k])=>!REQ.includes(k)).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select></label>
+  <label class="field">Departamento responsável (opcional)<select id="sn-dept"><option value="">Nenhum</option>${Object.entries(DEPTS).filter(([k])=>!REQ.includes(k)&&k!=='es').map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select></label>
   ${S.flash?`<span class="small" style="color:var(--bad)">${esc(S.flash)}</span>`:''}<div class="row"><button class="btn pri" data-act="spsave">Criar</button>${mClose()}</div>`;
 }
 function mNew(){
   return `<h3>Nova programação extra</h3><label class="field">Nome<input id="n-title" placeholder="Ex.: Ensaio do coral"></label>
   <div class="row"><label class="field" style="flex:1">Data<input id="n-date" type="date" min="${FROM}" max="${TO}"></label><label class="field">Início<input id="n-start" type="time" value="19:00"></label><label class="field">Fim<input id="n-end" type="time" value="20:30"></label></div>
-  <label class="field">Departamento responsável (opcional)<select id="n-dept"><option value="">Nenhum</option>${Object.entries(DEPTS).filter(([k])=>!REQ.includes(k)).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select></label>
+  <label class="field">Departamento responsável (opcional)<select id="n-dept"><option value="">Nenhum</option>${Object.entries(DEPTS).filter(([k])=>!REQ.includes(k)&&k!=='es').map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select></label>
   ${S.flash?`<span class="small" style="color:var(--bad)">${esc(S.flash)}</span>`:''}<div class="row"><button class="btn pri" data-act="saveprog">Criar</button>${mClose()}</div>`;
 }
 
@@ -628,7 +721,7 @@ function msgHtml(m){
   if(m.out)return `<div class="msg out">${esc(m.text)}<span class="ts">${fmt(m.ts.slice(0,10))} ${m.ts.slice(11)}</span></div>`;
   let h=`<div class="msg"><span>${esc(m.text)}</span>`;
   if(m.kind==='resumo'){const its=m.items.filter(it=>OC[it.occ]);h+=its.length?`<ul>${its.map(it=>{const o=OC[it.occ],e=slots(o,it.dept).find(x=>x.p===m.to);if(!e)return `<li><span>${fmt(o.date)} ${uStart(o,it.dept)} ${esc(uTitle(o,it.dept))}</span><span class="muted">removido</span></li>`;
-    return `<li><span>${fmt(o.date)} ${uStart(o,it.dept)} · ${esc(uTitle(o,it.dept))}</span>${e.st==='nao_pode'?'<span class="tag bad">não pode</span>':`${e.st==='confirmado'?'<span class="tag ok">confirmado</span>':''}<button class="opt" data-act="wa" data-m="${m.id}" data-a="declineOne" data-occ="${it.occ}">Não posso</button>`}</li>`}).join('')}</ul>`:'<span class="small muted">Estas datas foram canceladas.</span>'}
+    return `<li><span>${fmt(o.date)} ${uStart(o,it.dept)} · ${esc(uTitle(o,it.dept))}${it.cls?' · '+esc(clsName(o,it.cls)):''}</span>${e.st==='nao_pode'?'<span class="tag bad">não pode</span>':`${e.st==='confirmado'?'<span class="tag ok">confirmado</span>':''}<button class="opt" data-act="wa" data-m="${m.id}" data-a="declineOne" data-occ="${it.occ}">Não posso</button>`}</li>`}).join('')}</ul>`:'<span class="small muted">Estas datas foram canceladas.</span>'}
   if(m.kind==='avail'){const A=((S.avail[m.dept]??={})[m.to]??={});const sent=!!m.done;
     h+=`<ul>${m.avail.ids.filter(id=>OC[id]).map(id=>{const o=OC[id];return `<li><span>${fmt(o.date)} ${uStart(o,m.dept)} · ${esc(uTitle(o,m.dept))}</span><button class="opt" aria-pressed="${!!A[id]}" ${sent?'disabled':''} data-act="availT" data-m="${m.id}" data-occ="${id}">${A[id]?'Posso':'Marcar'}</button></li>`}).join('')}</ul>`}
   if(m.acts.length&&!m.done)h+=`<div class="acts">${m.acts.map(a=>`<button data-act="wa" data-m="${m.id}" data-a="${a.a}">${esc(a.l)}</button>`).join('')}</div>`;
@@ -655,16 +748,17 @@ function renderWA(){
 /* ---------- render ---------- */
 const TABS={inicio:'Início',prog:'Programações',especiais:'Especiais',escala:'Escala',lembretes:'Lembretes',equipe:'Equipe',regional:'Regional',anciao:'Ancionato'};
 const tabsFor=()=>role().r==='tesoureiro'?['prog']:isGen()?['inicio','prog','especiais','escala','lembretes','equipe','regional','anciao']:['inicio','prog','escala','lembretes','equipe'];
-const WHO={p_roberto:'Vê e coordena todas as escalas.',p_marta:'Coordena tudo e confirma nomes da escala regional.',p_paulo:'Vê e coordena todas as escalas.',p_joaquim:'Vê e coordena todas as escalas.',
-  p_carlos:'Mexe só na escala de Diaconato.',p_helena:'Mexe só na escala de Recepção.',p_lucas:'Mexe só na escala de Sonoplastia.',p_sandra:'Mexe só na escala do Ministério da Família.',p_jorge:'Vê só a programação (acesso a definir).'};
+const WHO={p_roberto:'Acompanha todas as escalas, sem alterá-las.',p_marta:'Acompanha as escalas e confirma nomes da escala regional.',p_paulo:'Acompanha todas as escalas, sem alterá-las.',p_joaquim:'Acompanha todas as escalas, sem alterá-las.',
+  p_beatriz:'Mexe só na escala da Escola Sabatina: classes e professores.',p_wagner:'Mexe só na escala de Louvor.',p_priscila:'Mexe só na escala de Música.',p_carlos:'Mexe só na escala de Diaconato.',p_helena:'Mexe só na escala de Recepção.',p_lucas:'Mexe só na escala de Sonoplastia.',p_sandra:'Mexe só na escala do Ministério da Família.',p_jorge:'Vê só a programação (acesso a definir).'};
 function renderStart(){
-  const G=[['Coordenação',['p_roberto','p_marta','p_paulo','p_joaquim']],['Diretores de departamento',['p_carlos','p_helena','p_lucas','p_sandra']],['Outros',['p_jorge']]];
+  const G=[['Coordenação',['p_roberto','p_marta','p_paulo','p_joaquim']],['Diretores de departamento',['p_beatriz','p_wagner','p_priscila','p_carlos','p_helena','p_lucas','p_sandra']],['Outros',['p_jorge']]];
   $('#start').innerHTML=`<div class="startbox"><div><h2>Igreja virtual · protótipo</h2><p class="muted" style="max-width:56ch;margin:6px 0 0">Escolha quem você é neste teste. O app da liderança abre ao lado de um WhatsApp simulado, onde você responde como membro de equipe. Nenhuma mensagem real é enviada.</p></div>
   ${G.map(([t,ids])=>`<div style="display:flex;flex-direction:column;gap:8px"><h3>${t}</h3><div class="grp">${ids.map(id=>`<button class="who" data-act="pickrole" data-id="${id}"><b>${esc(person(id).name)}</b><span>${esc(ROLES[id].l)}</span><span>${WHO[id]}</span></button>`).join('')}</div></div>`).join('')}</div>`;
 }
 function render(){
   refreshOC();
   document.body.classList.toggle('start',!S.as);
+  document.body.classList.toggle('cfgp',!!S.as&&S.pane==='cfg');
   for(const i of ['clock','switchb','resetb'])$('#'+i).style.display=S.as?'':'none';
   if(!S.as){renderStart();window.claude?.hot?.snapshot?.(()=>S);return}
   const tabs=tabsFor();if(!tabs.includes(S.tab))S.tab=tabs[0];
@@ -679,6 +773,7 @@ function render(){
   const b=app.querySelector('.body');if(old&&old.dataset.tab===S.tab)b.scrollTop=sc;
   renderWA();
   $('#app').classList.toggle('hide',S.pane!=='app');$('#wa').classList.toggle('hide',S.pane!=='wa');
+  $('#mt-cfg').setAttribute('aria-pressed',S.pane==='cfg');
   $('#mt-app').setAttribute('aria-pressed',S.pane==='app');$('#mt-wa').setAttribute('aria-pressed',S.pane==='wa');
   window.claude?.hot?.snapshot?.(()=>S);
 }
@@ -687,23 +782,25 @@ const set=(f)=>{f();render()};
 /* ---------- ações ---------- */
 const H={
   pickrole:d=>{S.as=d.id;S.tab=tabsFor()[0];S.modal=null;S.menu=null;S.flash='';S.dept=editableDepts()[0]||S.dept},
-  switchrole:()=>{S.as=null;S.modal=null;S.menu=null},
+  switchrole:()=>{S.as=null;S.modal=null;S.menu=null;S.pane='app'},
   adv:d=>advance(+d.n),
-  reset:()=>{const p=S.pane;seed();S.pane=p},
+  reset:()=>{seed();S.pane='app'},
   pane:d=>{S.pane=d.p},
   tab:d=>{S.tab=d.t;S.modal=null;S.flash=''},
   pf:d=>{S.pf=d.k},
-  dept:(d,v)=>{S.dept=v},month:(d,v)=>{S.month=v},year:(d,v)=>{S.year=v},
+  tpl:d=>{if(!canCfg())return;respecial(()=>{if(d.v==='0')S.tplOff[d.id]=S.today;else delete S.tplOff[d.id]})},
+  dept:(d,v)=>{S.dept=v},mnav:d=>{const m=MONTHS[MONTHS.indexOf(S.month)+ +d.dl];if(m)S.month=m},year:(d,v)=>{S.year=v},
   method:d=>{team(S.dept,S.month.slice(0,4)).method=d.k},
   rod:()=>{const n=rodizio(S.dept,S.month);S.toast=n},
   ask:()=>pedirDisp(S.dept,S.month),
   sug:()=>sugerir(S.dept,S.month),
   close:()=>closeMonth(S.dept,S.month),
-  slot:d=>{S.modal={t:'slot',occ:d.occ,dept:d.dept}},
-  entry:d=>{S.modal={t:'entry',occ:d.occ,dept:d.dept,p:d.p}},
-  swap:()=>{S.modal={t:'slot',occ:S.modal.occ,dept:S.modal.dept,old:S.modal.p}},
+  slot:d=>{S.modal={t:'slot',occ:d.occ,dept:d.dept,cls:d.cls||undefined}},
+  esfill:()=>{S.toast=esfill(S.month)},
+  entry:d=>{S.modal={t:'entry',occ:d.occ,dept:d.dept,p:d.p,cls:d.cls||undefined}},
+  swap:()=>{S.modal={t:'slot',occ:S.modal.occ,dept:S.modal.dept,old:S.modal.p,cls:S.modal.cls||undefined}},
   unassign:()=>{unassign(OC[S.modal.occ],S.modal.dept,S.modal.p);S.modal=null},
-  pick:d=>{const m=S.modal,o=OC[m.occ];let idx;if(m.old){idx=unassign(o,m.dept,m.old);S.notifs.forEach(n=>{if(n.occ===m.occ&&n.dept===m.dept&&n.person===m.old)n.resolved=true})}assignP(o,m.dept,d.p,idx);S.modal=null},
+  pick:d=>{const m=S.modal,o=OC[m.occ];let idx;if(m.old){idx=unassign(o,m.dept,m.old);S.notifs.forEach(n=>{if(n.occ===m.occ&&n.dept===m.dept&&n.person===m.old)n.resolved=true})}assignP(o,m.dept,d.p,idx,m.cls);S.modal=null},
   closemodal:()=>{S.modal=null;S.flash=''},
   backdrop:(d,v,ev)=>{if(ev.target.classList.contains('modal'))S.modal=null},
   prog:d=>{S.modal={t:'prog',occ:d.occ}},
@@ -713,12 +810,15 @@ const H={
     if(dt<FROM||dt>TO){S.flash='No protótipo, use datas de dezembro de 2026 a fevereiro de 2027.';return}
     if(en<=st){S.flash='O fim precisa ser depois do início.';return}
     S.extras.push({id:'x'+S.extras.length+'@'+dt+'-'+uid(),title:t,date:dt,start:st,end:en,owner:dp||null});S.modal=null;S.flash=''},
-  sub:d=>{const n=S.notifs.find(x=>x.id===d.n);S.modal={t:'sub',occ:n.occ,dept:n.dept,old:n.person}},
+  sub:d=>{const n=S.notifs.find(x=>x.id===d.n);S.modal={t:'sub',occ:n.occ,dept:n.dept,old:n.person,cls:n.cls}},
+  subres:d=>{const n=S.notifs.find(x=>x.id===d.n),o=OC[n.occ],cl=o&&classOf(o,n.cls);if(!cl?.reserve)return;
+    const idx=unassign(o,n.dept,n.person);S.notifs.forEach(x=>{if(x.occ===n.occ&&x.dept===n.dept&&x.person===n.person)x.resolved=true});assignP(o,n.dept,cl.reserve,idx,n.cls)},
   dismiss:d=>{S.notifs.find(x=>x.id===d.n).resolved=true},
   addrule:()=>{(S.rules[S.dept]??=[]).push({id:uid(),when:$('#rl-when').value,hour:$('#rl-hour').value,created:S.today});runReminders()},
   rmrule:d=>{S.rules[S.dept]=S.rules[S.dept].filter(r=>r.id!==d.r)},
   mv:d=>{const T=team(S.dept,S.year),i=T.members.indexOf(d.p),j=i+ +d.d;[T.members[i],T.members[j]]=[T.members[j],T.members[i]]},
-  rmm:d=>{const T=team(S.dept,S.year);T.members=T.members.filter(p=>p!==d.p)},
+  rmm:d=>{const T=team(S.dept,S.year);T.members=T.members.filter(p=>p!==d.p);
+    if(S.dept==='es')for(const c of esY(S.year).classes){c.teachers=c.teachers.filter(p=>p!==d.p);if(c.reserve===d.p)c.reserve=null}},
   addm:()=>{const v=$('#add-p')?.value;if(v)team(S.dept,S.year).members.push(v)},
   copyteam:d=>{const P=S.teams[S.dept+'|'+d.from];team(S.dept,S.year).members=[...P.members]},
   newperson:()=>{const n=$('#np-name').value.trim(),ph=$('#np-phone').value.trim();
@@ -765,6 +865,20 @@ const H={
       if(on){for(const t of fol){const a=S.assign[t+'@'+dt];if(a)delete a[dp]}}
       else{const L=S.assign[lt+'@'+dt]?.[dp];if(L&&L.length)for(const t of fol)(S.assign[t+'@'+dt]??={})[dp]=JSON.parse(JSON.stringify(L))}}
     ((S.dgroups??={})[dp]??={})[g.id]=on},
+  esdef:(d,v)=>{esY(S.year).def=v},
+  escm:(d,v)=>{esY(S.year).classes.find(c=>c.id===d.c).mode=v||null},
+  esres:(d,v)=>{esY(S.year).classes.find(c=>c.id===d.c).reserve=v||null},
+  estadd:d=>{const c=esY(S.year).classes.find(x=>x.id===d.c),v=$('#es-t-'+d.c)?.value;if(v&&!c.teachers.includes(v))c.teachers.push(v);if(c.reserve===v)c.reserve=null},
+  esrmt:d=>{const c=esY(S.year).classes.find(x=>x.id===d.c);c.teachers=c.teachers.filter(p=>p!==d.p)},
+  esmvt:d=>{const c=esY(S.year).classes.find(x=>x.id===d.c),i=c.teachers.indexOf(d.p),j=i+ +d.d;if(j<0||j>=c.teachers.length)return;[c.teachers[i],c.teachers[j]]=[c.teachers[j],c.teachers[i]]},
+  esaddc:()=>{const n=$('#es-newc').value.trim(),E=esY(S.year);
+    if(!n){S.flash='Informe o nome da classe.';return}
+    if(E.classes.some(c=>norm(c.name)===norm(n))){S.flash='Já existe uma classe com esse nome.';return}
+    E.classes.push({id:S.year+'-'+uid(),name:n,mode:null,teachers:[],reserve:null});S.flash=''},
+  esrmc:d=>{const E=esY(S.year);E.classes=E.classes.filter(c=>c.id!==d.c);
+    for(const[oid,byD]of Object.entries(S.assign)){if(!byD.es)continue;const o=OC[oid];
+      byD.es=byD.es.filter(e=>{if(e.cls!==d.c)return true;if(o&&e.st!=='rascunho'&&e.st!=='nao_pode')send(e.p,`Você foi retirado(a) da escala: ${where(o,'es')} (classe removida).`);return false})}
+    S.notifs.forEach(n=>{if(n.cls===d.c)n.resolved=true})},
   csv:(d,v)=>{S.csv=v},
   csvex:()=>{S.csv=CSV_EX},
   imp:()=>{
@@ -795,7 +909,7 @@ document.addEventListener('change',ev=>{
 document.addEventListener('input',ev=>{if(ev.target.id==='csv')S.csv=ev.target.value});
 
 function start(d){
-  if(d&&d.today&&d.people&&d.specials){S=d;S.modal=null}else seed();
+  if(d&&d.today&&d.people&&d.specials&&d.v===2){S=d;S.modal=null;S.tplOff??={cj:FROM}}else seed();
   S.pane=innerWidth<=900?(S.pane||'app'):'app';
   render();
 }

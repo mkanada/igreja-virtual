@@ -13,7 +13,7 @@ Só a liderança usa o sistema, pelo celular.
 | Papel | O que faz |
 | --- | --- |
 | Diretor de departamento | Mexe apenas na escala, equipe, lembretes e configurações do próprio departamento. |
-| Pastor, anciãos e secretaria | Veem e coordenam tudo, incluindo programações especiais, escala regional e ancião do mês. A secretaria confirma nomes não reconhecidos da escala regional. |
+| Pastor, anciãos e secretaria | Acompanham todas as escalas, mas **não as alteram** (quem escala é o diretor do departamento). Coordenam programações especiais, escala regional e ancião do mês. A secretaria confirma nomes não reconhecidos da escala regional. |
 | Tesoureiro | Acesso a definir. No protótipo vê só a programação. |
 
 Os **membros das equipes não entram no sistema**. Ficam cadastrados com nome completo e celular e recebem tudo pelo WhatsApp, onde também respondem.
@@ -21,6 +21,7 @@ Os **membros das equipes não entram no sistema**. Ficam cadastrados com nome co
 ## 3. Programações
 
 - **Normais, toda semana:** Escola Sabatina e Culto Divino (sábado de manhã), Culto Jovem (sábado à tarde), Culto de Oração (quarta à noite) e Culto de Domingo. Os horários do protótipo são exemplos.
+  - **Cada uma pode estar ligada ou desligada.** A igreja nem sempre faz todas: o Culto Jovem, por exemplo, não tem acontecido. Pastor e anciãos ligam e desligam cada programação semanal. Desligada, ela deixa de aparecer na agenda, nas escalas e nos lembretes a partir da data da mudança; escalas futuras dela são descartadas e quem já foi avisado recebe o cancelamento. No protótipo, o Culto Jovem começa desligado.
 - **Especiais:** podem ocupar vários dias, às vezes de um departamento específico (seção 4).
 - **Extras:** programações pontuais em qualquer semana (batismo, ensaio, reunião). Não suspendem os cultos normais.
 
@@ -50,7 +51,7 @@ Os **membros das equipes não entram no sistema**. Ficam cadastrados com nome co
 
 Lista base: Manual da Igreja 2025 (Escola Sabatina, Ministério Pessoal, Ministério da Mulher, Ministério da Família, Ministério Jovem com Desbravadores e Aventureiros, Mordomia Cristã, Comunicação, Ação Solidária Adventista, Ministério das Possibilidades, Educação, Diaconia e Diaconisas). A lista final é configurável por igreja.
 
-**Presença obrigatória em toda programação** (só estes quatro por ora, outros podem entrar depois):
+**Presença obrigatória em toda programação** (só estes seis por ora, outros podem entrar depois):
 
 | Departamento | Como entra |
 | --- | --- |
@@ -58,6 +59,20 @@ Lista base: Manual da Igreja 2025 (Escola Sabatina, Ministério Pessoal, Minist�
 | Diaconato | O diretor escala os diáconos de cada programação. |
 | Recepção | O diretor escala a equipe de cada programação. |
 | Sonoplastia | A equipe se reveza para estar em todas, porque sem som não há programação. |
+| Louvor | Quem conduz o louvor da congregação. Um dirigente por programação. |
+| Música | Cânticos especiais, normalmente solo. Pode haver mais de um por programação; o número varia por tipo de programação, como as vagas dos outros departamentos. |
+
+Louvor e Música usam os mesmos três modos de escala dos demais (manual, rodízio, disponibilidade) e valem também na Escola Sabatina, em especiais e em extras.
+
+### 5.1 Escola Sabatina (classes e professores)
+
+A Escola Sabatina tem estrutura própria. Não é obrigatória em toda programação: só aparece na programação de sábado de manhã, e a escala dela é só de **professores por classe**.
+
+- **Classes:** o diretor da Escola Sabatina cria, renomeia e remove as classes de cada ano e pode mudar no meio do ano.
+- **Professores:** cada classe tem a sua lista de professores, tirados da equipe do ano.
+- **Forma de rodízio:** o diretor define uma **regra padrão para todas as classes** e, se quiser, uma **regra própria para cada classe**: titular fixo (o primeiro da lista), revezar a cada sábado, a cada mês ou a cada trimestre. Os revezamentos seguem a ordem da lista. A ferramenta mostra quem dá aula nos próximos sábados. As regras preenchem as vagas vazias; o diretor corrige as exceções.
+- **Substituto reserva:** cada classe tem um. Quando o professor avisa que não pode, o sistema indica o reserva ao diretor, que pode escalá-lo com um toque ou escolher outra pessoa.
+- **Bloqueio:** quem é professor de uma classe não pode ser escalado em outro departamento no mesmo horário, e quem já está escalado em outro departamento não pode ser professor nesse horário. É bloqueio, não só aviso.
 
 Um departamento responsável por uma especial (por exemplo, Ministério da Família) entra além desses.
 
