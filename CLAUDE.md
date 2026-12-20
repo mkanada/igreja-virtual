@@ -1,4 +1,4 @@
-# Igreja virtual
+# Escalas IASD
 
 Sistema para coordenar as programações de uma igreja adventista local. O núcleo da v1 é o **lembrete automático das equipes pelo WhatsApp**, alimentado pela escala. Fonte do desenho: doc "Igreja virtual: resumo do desenho" (20/12/2026), resumido abaixo.
 

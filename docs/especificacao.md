@@ -1,4 +1,4 @@
-# Especificação do sistema: Igreja virtual
+# Especificação do sistema: Escalas IASD
 
 Documento de referência com tudo o que foi definido até 20/12/2026. O protótipo interativo (`prototipo/index.html`) demonstra o comportamento descrito aqui. Onde há dúvida ou decisão pendente, a seção **Decisões abertas** a registra.
 

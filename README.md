@@ -1,4 +1,4 @@
-# Igreja virtual
+# Escalas IASD
 
 Coordena as programações de uma igreja adventista local e avisa as equipes pelo WhatsApp, a partir da escala de cada departamento.
 
