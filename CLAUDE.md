@@ -1,0 +1,28 @@
+# Igreja virtual
+
+Sistema para coordenar as programações de uma igreja adventista local. O núcleo da v1 é o **lembrete automático das equipes pelo WhatsApp**, alimentado pela escala. Fonte do desenho: doc "Igreja virtual: resumo do desenho" (20/12/2026), resumido abaixo.
+
+## Domínio
+
+- **Programações:** reuniões semanais fixas, especiais (podem ocupar vários dias; algumas são de um departamento) e extras em qualquer semana.
+- **Departamentos:** base do Manual da Igreja 2025 (Escola Sabatina, Ministério Pessoal, da Mulher, da Família, Jovem com Desbravadores e Aventureiros, Mordomia Cristã, Comunicação, Ação Solidária Adventista, Possibilidades, Educação, Diaconia e Diaconisas). Lista configurável por igreja.
+- **Presença obrigatória em toda programação (só estes quatro por ora):**
+  - Ancionato: não se escala por evento; há o *ancião do mês*, que cobre todas as programações do mês.
+  - Diaconato: o diretor escala os diáconos de cada programação.
+  - Recepção: o diretor escala a equipe de cada programação.
+  - Sonoplastia: a equipe se reveza para estar em todas.
+- **Escala:** a ferramenta não impõe método. Modos: manual, rodízio automático (corrige exceções) e por disponibilidade (sistema sugere). O diretor pode misturar e trocar até no meio do ano. Organizada **por ano**: equipe, membros e método valem para o ano; o histórico fica guardado. O sistema avisa conflito (mesma pessoa em dois lugares no mesmo horário).
+- **Usuários (só a liderança, pelo celular):** diretores mexem só na escala do próprio departamento; pastor, anciãos e secretaria veem e coordenam tudo; tesoureiro talvez veja só o financeiro (a definir). **Membros das equipes não entram no sistema**: ficam cadastrados com celular e recebem tudo pelo WhatsApp.
+- **Lembretes (prioridade da v1):** envio agendado pelo WhatsApp. O diretor define quando (ao fechar a escala, começo do mês, semana do evento, véspera, dia); pode haver vários por escala. O membro também é avisado ao ser escalado. Envio automático exige a API oficial do WhatsApp Business (custo por mensagem, modelos aprovados): confirmar preços e regras antes de implementar.
+- **Indisponibilidade e escala regional:** há escala regional trimestral de pregadores. Quem está escalado em outra igreja numa data fica bloqueado; rodízio e sugestão pulam essa pessoa. Entrada oficial: planilha com colunas fixas (nome completo igual ao cadastro, data, igreja); PDF é plano B. Nome não reconhecido **nunca é ignorado nem adivinhado**: vai para a secretaria confirmar.
+- **Quando alguém não pode ir:** a pessoa avisa, o sistema avisa o diretor, que resolve o substituto. Sugestão automática de substituto fica para depois. Troca de escala entre membros está fora da v1.
+
+## Decisões abertas
+
+Níveis de acesso (tesoureiro), provedor e custo do WhatsApp Business, cálculo do ancião do mês e dos conflitos entre departamentos. Stack e modelo de dados estão **propostos** (não decididos) em `docs/stack.md` e `docs/modelo-de-dados.md`.
+
+## Convenções
+
+- Idioma do produto, do código de domínio e dos docs: português do Brasil.
+- Dados pessoais (nome, celular) são sensíveis (LGPD): não registrar em log nem em exemplos.
+- O Maurício trabalha com Rust e Flutter.
